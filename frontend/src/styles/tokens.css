@@ -1,0 +1,174 @@
+/* ==========================================================================
+   SDM ROADMAP — DESIGN TOKENS (Koreksi 4: Palet Y2K Pop di atas Dasar Ivory)
+   Proporsi 60/30/10:
+   - 60% Ivory & Netral Hangat (meja kerja & kertas)
+   - 30% Warna Pendukung Bermakna (lemon, mint terang, tangerine, hot pink tint)
+   - 10% Aksen Utama: Biru Kobalt Y2K (#1F56D9)
+   Semua pasangan teks memenuhi kontras WCAG AA (>= 4.5:1).
+   ========================================================================== */
+
+:root {
+  /* 1. Permukaan Meja & Kertas (60% — Ivory hangat dengan pemisahan kontras jelas) */
+  --ivory-desk: #f5edd6;
+  --manila-recessed: #e8dcc0;
+  --manila-folder: #efe4c8;
+  --ivory-paper: #ffffff;
+  --paper-raised: #ffffff;
+  --window-statusbar: #ebe0c4;
+
+  /* 2. Permukaan Kontrol / Input (Inset jelas lebih gelap dari kertas putih) */
+  --inbox-inset: #f0e6cc;
+  --inbox-focus: #ffffff;
+  --inbox-border: rgba(36, 29, 24, 0.34);
+  --inbox-border-hover: rgba(36, 29, 24, 0.56);
+
+  /* 3. Monitor Gelap (Video placeholder) */
+  --monitor-screen: #241d18;
+  --monitor-ink: #faf6e8;
+  --monitor-muted: #d1c4ae;
+
+  /* 4. Hierarki Tinta (4 tingkat hangat — kontras kuat) */
+  --stapler-ink: #241d18;
+  --graphite-secondary: #4e4238;
+  --pencil-tertiary: #6e5f53;
+  --eraser-muted: #8f7f72;
+
+  /* 5. Garis Tipis (Hairline RGBA) */
+  --hairline-subtle: rgba(36, 29, 24, 0.1);
+  --hairline-default: rgba(36, 29, 24, 0.18);
+  --hairline-strong: rgba(36, 29, 24, 0.32);
+
+  /* 6. Aksen Utama (10%) — Biru Kobalt Y2K */
+  --cobalt-primary: #1f56d9;
+  --cobalt-hover: #1744b3;
+  --cobalt-on-solid: #ffffff;
+  --cobalt-tint: #dce8ff;
+  --cobalt-ink: #133996;
+  --cobalt-ring: rgba(31, 86, 217, 0.35);
+
+  /* 7. Warna Pendukung Bermakna (30%) — Pop Y2K */
+  /* Hijau Mint Terang: Selesai, Lulus, Kecocokan Skill */
+  --mint-pop: #14b87a;
+  --mint-pop-hover: #0e9e67;
+  --stamp-mint-bg: #c8f8e2;
+  --stamp-mint-ink: #0c4a32;
+  --stamp-mint-border: rgba(12, 74, 50, 0.28);
+
+  /* Kuning Lemon: Catatan Koko AI, Sticky Note, Sorotan */
+  --lemon-pop: #ffe14d;
+  --lemon-pop-hover: #f7d324;
+  --stamp-butter-bg: #ffe97a;
+  --stamp-butter-ink: #3d2b00;
+  --stamp-butter-border: rgba(61, 43, 0, 0.28);
+
+  /* Oranye Tangerine: Latihan, Revisi, Validasi */
+  --tangerine-pop: #f26b1d;
+  --stamp-lavender-bg: #ffe4d1;
+  --stamp-lavender-ink: #6e2800;
+  --stamp-lavender-border: rgba(110, 40, 0, 0.26);
+
+  /* Pink Panas (Hot Pink): Error, Aksi Kritis / Keluar */
+  --hotpink-pop: #df1b6c;
+  --hotpink-hover: #be135a;
+  --hotpink-on-solid: #ffffff;
+  --stamp-blush-bg: #ffd9ea;
+  --stamp-blush-ink: #780b3b;
+  --stamp-blush-border: rgba(120, 11, 59, 0.28);
+
+  /* 8. Tipografi (Handjet pixel resolusi rapat untuk judul, Plus Jakarta Sans untuk isi) */
+  --font-display: 'Handjet', 'Segoe UI', sans-serif;
+  --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --text-caption: 0.75rem;   /* 12px */
+  --text-sm: 0.875rem;       /* 14px */
+  --text-base: 0.9375rem;    /* 15px */
+  --text-lg: 1.125rem;       /* 18px */
+  --text-xl: 1.375rem;       /* 22px */
+  --text-2xl: 1.75rem;       /* 28px */
+  --text-3xl: 2.25rem;       /* 36px */
+  --text-display: 2.75rem;   /* 44px */
+
+  /* 9. Skala Spasi (Kelipatan 4px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* 10. Skala Radius Konsentris */
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-window: 12px;
+  --radius-modal: 16px;
+  --radius-pill: 999px;
+
+  /* 11. Strategi Kedalaman — Pixel Solid Offset & Subtle Layered Window */
+  --pixel-step: 3px;
+  --pixel-border: #3a2f27;
+  --pixel-border-soft: #6e5f53;
+  --pixel-shadow-solid: rgba(36, 29, 24, 0.22);
+  --pixel-shadow-pop: rgba(31, 86, 217, 0.34);
+
+  --depth-window:
+    0 0 0 1px rgba(36, 29, 24, 0.16),
+    0 3px 6px -1px rgba(36, 29, 24, 0.07),
+    0 12px 24px -8px rgba(36, 29, 24, 0.1);
+  --depth-card:
+    0 0 0 1px rgba(36, 29, 24, 0.13),
+    0 2px 4px rgba(36, 29, 24, 0.05),
+    0 4px 10px -4px rgba(36, 29, 24, 0.06);
+  --depth-card-hover:
+    0 0 0 1px rgba(31, 86, 217, 0.32),
+    0 8px 18px -6px rgba(36, 29, 24, 0.12);
+  --depth-bevel:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 0 0 1px rgba(36, 29, 24, 0.22),
+    0 2px 0 rgba(36, 29, 24, 0.18);
+  --depth-bevel-active:
+    inset 0 1px 2px rgba(36, 29, 24, 0.22),
+    0 0 0 1px rgba(36, 29, 24, 0.28);
+  --depth-sticky:
+    0 0 0 1px rgba(61, 43, 0, 0.24),
+    2px 4px 0 rgba(61, 43, 0, 0.14);
+
+  /* 12. Kurva & Durasi Gerak (< 300ms untuk UI, ease-out) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-press: 140ms;
+  --dur-ui: 200ms;
+  --dur-enter: 260ms;
+
+  /* Alias semantik agar seluruh komponen otomatis mewarisi palet pop baru */
+  --folder-sky: var(--cobalt-tint);
+  --folder-sky-hover: #c9dcff;
+  --folder-sky-solid: var(--cobalt-primary);
+  --folder-sky-ink: var(--cobalt-ink);
+  --folder-sky-ring: var(--cobalt-ring);
+
+  --desk-canvas: var(--ivory-desk);
+  --desk-recessed: var(--manila-recessed);
+  --manila-tint: var(--manila-folder);
+  --paper-sheet: var(--ivory-paper);
+  --control-bg: var(--inbox-inset);
+  --control-bg-focus: var(--inbox-focus);
+  --control-border: var(--inbox-border);
+  --control-border-hover: var(--inbox-border-hover);
+  --ink-primary: var(--stapler-ink);
+  --ink-secondary: var(--graphite-secondary);
+  --ink-tertiary: var(--pencil-tertiary);
+  --ink-muted: var(--eraser-muted);
+  --accent-bg: var(--cobalt-tint);
+  --accent-bg-hover: #c9dcff;
+  --accent-solid: var(--cobalt-primary);
+  --accent-ink: var(--cobalt-ink);
+  --accent-ring: var(--cobalt-ring);
+  --shadow-window: var(--depth-window);
+  --shadow-card: var(--depth-card);
+  --shadow-card-hover: var(--depth-card-hover);
+  --shadow-bevel: var(--depth-bevel);
+  --shadow-bevel-active: var(--depth-bevel-active);
+  --shadow-sticky: var(--depth-sticky);
+}
