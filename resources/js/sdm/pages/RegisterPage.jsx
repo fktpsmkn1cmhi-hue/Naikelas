@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import PixelWindow from '../components/PixelWindow';
 import Button from '../components/Button';
 import Mascot from '../components/Mascot';
+import GoogleButton from '../components/GoogleButton';
 import { DocumentIcon } from '../components/OfficeIcons';
 
 export default function RegisterPage() {
@@ -17,7 +18,16 @@ export default function RegisterPage() {
     password: '',
   });
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [formError, setFormError] = useState('');
+
+  const googleError = new URLSearchParams(window.location.search).get('error');
+  const googlePesan =
+    googleError === 'google'
+      ? 'Pendaftaran Google gagal. Coba lagi.'
+      : googleError === 'google_email'
+        ? 'Email Google kamu belum terverifikasi.'
+        : '';
+  const error = formError || googlePesan;
 
   const handleChange = (field) => (e) => {
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
@@ -25,13 +35,13 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setFormError('');
     setLoading(true);
     try {
       await register(form);
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      setError(err.message || 'Gagal mendaftar. Coba periksa isianmu.');
+      setFormError(err.message || 'Gagal mendaftar. Coba periksa isianmu.');
     } finally {
       setLoading(false);
     }
@@ -47,7 +57,7 @@ export default function RegisterPage() {
             style={{ color: 'var(--ink-primary)' }}
           >
             <DocumentIcon className="w-5 h-5" />
-            <span>SDM Roadmap</span>
+            <span>Naikelas</span>
           </Link>
         </div>
 
@@ -100,6 +110,7 @@ export default function RegisterPage() {
                 id="reg-name"
                 type="text"
                 required
+                autoComplete="name"
                 value={form.name}
                 onChange={handleChange('name')}
                 placeholder="Contoh: Siti Rahmawati"
@@ -140,6 +151,7 @@ export default function RegisterPage() {
                 id="reg-email"
                 type="email"
                 required
+                autoComplete="email"
                 value={form.email}
                 onChange={handleChange('email')}
                 placeholder="nama@email.com"
@@ -159,9 +171,11 @@ export default function RegisterPage() {
                 id="reg-password"
                 type="password"
                 required
+                minLength={8}
+                autoComplete="new-password"
                 value={form.password}
                 onChange={handleChange('password')}
-                placeholder="Minimal 4 karakter"
+                placeholder="Minimal 8 karakter"
                 className="y2k-input"
               />
             </div>
@@ -170,6 +184,9 @@ export default function RegisterPage() {
               Buat Akun & Mulai
             </Button>
           </form>
+
+          <div className="auth-divider">atau</div>
+          <GoogleButton label="Daftar dengan Google" />
 
           <p className="text-center text-xs sm:text-sm mt-5 mb-0" style={{ color: 'var(--ink-secondary)' }}>
             Sudah punya akun?{' '}

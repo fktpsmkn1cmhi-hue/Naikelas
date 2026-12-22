@@ -10,6 +10,7 @@ import Mascot from '../components/Mascot';
 import SplitHeading from '../components/SplitHeading';
 import MascotIntroModal from '../components/MascotIntroModal';
 import AgentGoalWorkspace from '../features/agent/AgentGoalWorkspace';
+import AgentPanel from '../AgentPanel';
 import {
   ComputerIcon,
   FolderIcon,
@@ -184,8 +185,11 @@ export default function DashboardPage() {
         </PixelWindow>
       </div>
 
-      {/* TAMPILAN AGEN: Kotak Tujuan, Panel Langkah Koko, dan Kartu Persetujuan */}
+      {/* TAMPILAN AGEN (Mock Cepat) */}
       <AgentGoalWorkspace />
+
+      {/* PANEL AGEN AI TERHUBUNG BACKEND LARAVEL */}
+      <AgentPanel />
 
       {/* LAYER PENDUKUNG 1: Stepper 7 Tahap */}
       <section className="space-y-3" aria-labelledby="stepper-heading">

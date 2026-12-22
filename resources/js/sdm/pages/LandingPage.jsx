@@ -83,7 +83,7 @@ const TRACK_PREVIEWS = {
 const LANDING_INTRO_STEPS = [
   {
     mood: 'greeting',
-    heading: 'Halo, aku Koko dari SDM Roadmap',
+    heading: 'Halo, aku Koko dari Naikelas',
     text: 'Selamat datang di meja kerja karier digital. Website ini dirancang untuk membantu siswa SMK/SMA, fresh graduate, dan pencari kerja menyiapkan kompetensi yang benar-benar dibutuhkan di dunia kerja.',
   },
   {
@@ -168,7 +168,7 @@ export default function LandingPage() {
             </SplitHeading>
 
             <p className="text-base sm:text-lg m-0 max-w-xl" style={{ color: 'var(--graphite-secondary)' }}>
-              SDM Roadmap membantu siswa SMK/SMA, fresh graduate, dan pencari kerja menyusun peta
+              Naikelas membantu siswa SMK/SMA, fresh graduate, dan pencari kerja menyusun peta
               belajar bertahap bersama asisten AI, menguji kesiapan, lalu terhubung ke lowongan yang
               cocok dengan skill.
             </p>
@@ -238,7 +238,7 @@ export default function LandingPage() {
             </Card>
 
             <Card variant="blue" interactive staggerIndex={1} className="space-y-2.5">
-              <h3 className="font-pixel text-lg m-0">Dengan SDM Roadmap</h3>
+              <h3 className="font-pixel text-lg m-0">Dengan Naikelas</h3>
               <ul className="space-y-2 text-sm m-0 pl-5" style={{ color: 'var(--stapler-ink)' }}>
                 <li>Jalur disusun dari kemampuan dan jam belajarmu</li>
                 <li>Materi, latihan, dan kuis singkat per level</li>
@@ -531,7 +531,7 @@ export default function LandingPage() {
           }}
           className="py-5 px-4 text-center text-xs"
         >
-          SDM Roadmap © {new Date().getFullYear()} — Peta Belajar & Penyaluran Talenta Siap Kerja (Data Simulasi)
+          Naikelas © {new Date().getFullYear()} — Peta Belajar & Penyaluran Talenta Siap Kerja (Data Simulasi)
         </footer>
       </div>
     </div>

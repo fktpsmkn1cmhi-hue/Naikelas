@@ -1,5 +1,5 @@
 /**
- * Data Mock / Dummy untuk aplikasi SDM Roadmap.
+ * Data Mock / Dummy untuk aplikasi Naikelas.
  * Tema: Agentic Era — Human-AI Collaboration in the Digital Economy.
  * Disimpan terpisah di resources/js/sdm/mocks agar mudah diganti API Laravel.
  */
@@ -8,7 +8,7 @@ export const SURVEY_QUESTIONS = [
   {
     id: 'background',
     question:
-      'Halo, aku Koko, rekan kerja AI-mu di SDM Roadmap. Pertama, status atau latar belakangmu saat ini apa?',
+      'Halo, aku Koko, rekan kerja AI-mu di Naikelas. Pertama, status atau latar belakangmu saat ini apa?',
     type: 'single',
     options: [
       'Siswa SMK',

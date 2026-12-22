@@ -48,8 +48,29 @@ function loadPersistedProgress() {
 const AppContext = createContext(null);
 
 export function AppProvider({ children }) {
-  const [user, setUser] = useState(() => authService.getCurrentUser());
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState(() => loadPersistedProgress());
+
+  useEffect(() => {
+    let active = true;
+
+    authService
+      .getCurrentUser()
+      .then((me) => {
+        if (active) setUser(me);
+      })
+      .catch(() => {
+        if (active) setUser(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -72,8 +93,11 @@ export function AppProvider({ children }) {
   }, []);
 
   const logout = useCallback(async () => {
-    await authService.logout();
-    setUser(null);
+    try {
+      await authService.logout();
+    } finally {
+      setUser(null);
+    }
   }, []);
 
   const markIntroSeen = useCallback((introKey) => {
@@ -386,6 +410,7 @@ export function AppProvider({ children }) {
     <AppContext.Provider
       value={{
         user,
+        loading,
         progress,
         login,
         register,

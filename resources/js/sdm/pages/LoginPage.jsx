@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import PixelWindow from '../components/PixelWindow';
 import Button from '../components/Button';
 import Mascot from '../components/Mascot';
+import GoogleButton from '../components/GoogleButton';
 import { ComputerIcon } from '../components/OfficeIcons';
 
 export default function LoginPage() {
@@ -12,20 +13,29 @@ export default function LoginPage() {
   const location = useLocation();
   const from = location.state?.from?.pathname || '/dashboard';
 
-  const [email, setEmail] = useState('budi.smk@example.com');
-  const [password, setPassword] = useState('123456');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [formError, setFormError] = useState('');
+
+  const googleError = new URLSearchParams(window.location.search).get('error');
+  const googlePesan =
+    googleError === 'google'
+      ? 'Login Google gagal. Coba lagi.'
+      : googleError === 'google_email'
+        ? 'Email Google kamu belum terverifikasi.'
+        : '';
+  const error = formError || googlePesan;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setFormError('');
     setLoading(true);
     try {
       await login({ email, password });
       navigate(from, { replace: true });
     } catch (err) {
-      setError(err.message || 'Gagal masuk. Periksa kembali data kamu.');
+      setFormError(err.message || 'Gagal masuk. Periksa kembali data kamu.');
     } finally {
       setLoading(false);
     }
@@ -41,7 +51,7 @@ export default function LoginPage() {
             style={{ color: 'var(--stapler-ink)' }}
           >
             <ComputerIcon className="w-5 h-5" />
-            <span>SDM Roadmap</span>
+            <span>Naikelas</span>
           </Link>
         </div>
 
@@ -49,8 +59,8 @@ export default function LoginPage() {
           title="login_meja_kerja.exe"
           tone="blue"
           icon={<ComputerIcon className="w-4 h-4" />}
-          statusLeft="Mode simulasi lokal"
-          statusRight="Akun Demo Siap"
+          statusLeft="Sesi Laravel"
+          statusRight="Login Aman"
           bodyClassName="p-5 sm:p-6"
         >
           <div className="y2k-panel flex items-center gap-3 mb-5 p-3.5">
@@ -59,7 +69,7 @@ export default function LoginPage() {
               <strong className="block" style={{ color: 'var(--stapler-ink)' }}>
                 Masuk ke meja kerjamu
               </strong>
-              Akun demo sudah terisi otomatis agar kamu bisa langsung mencoba seluruh tahap.
+              Pakai email dan kata sandi, atau langsung masuk lewat akun Google.
             </div>
           </div>
 
@@ -90,6 +100,7 @@ export default function LoginPage() {
                 id="login-email"
                 type="email"
                 required
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nama@email.com"
@@ -109,9 +120,10 @@ export default function LoginPage() {
                 id="login-password"
                 type="password"
                 required
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimal 4 karakter"
+                placeholder="Kata sandi kamu"
                 className="y2k-input"
               />
             </div>
@@ -120,6 +132,9 @@ export default function LoginPage() {
               Masuk ke Dashboard
             </Button>
           </form>
+
+          <div className="auth-divider">atau</div>
+          <GoogleButton label="Masuk dengan Google" />
 
           <p className="text-center text-xs sm:text-sm mt-5 mb-0" style={{ color: 'var(--graphite-secondary)' }}>
             Belum punya akun?{' '}

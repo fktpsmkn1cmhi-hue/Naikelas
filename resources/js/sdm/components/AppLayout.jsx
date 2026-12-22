@@ -58,7 +58,7 @@ export default function AppLayout({ children }) {
           <div className={sidebarCompact ? 'flex flex-col items-center gap-2 px-2' : 'flex items-center justify-between gap-2 px-3'}>
             <Link
               to="/dashboard"
-              aria-label="SDM Roadmap — Dashboard"
+              aria-label="Naikelas — Dashboard"
               className="hero-nav-item group relative flex items-center gap-2.5 min-h-[44px] rounded-[8px] px-1"
             >
               <span
@@ -73,7 +73,7 @@ export default function AppLayout({ children }) {
               </span>
               <div className="hero-sidebar-label leading-tight min-w-0">
                 <div className="font-pixel text-lg font-bold truncate" style={{ color: 'var(--stapler-ink)' }}>
-                  SDM Roadmap
+                  Naikelas
                 </div>
                 <div className="text-xs truncate" style={{ color: 'var(--pencil-tertiary)' }}>
                   Meja Karier
@@ -81,7 +81,7 @@ export default function AppLayout({ children }) {
               </div>
               {sidebarCompact && (
                 <span role="tooltip" className="hero-tooltip">
-                  SDM Roadmap
+                  Naikelas
                 </span>
               )}
             </Link>
@@ -236,7 +236,7 @@ export default function AppLayout({ children }) {
               <ComputerIcon className="w-5 h-5" />
             </span>
             <span className="font-pixel text-lg font-bold truncate" style={{ color: 'var(--stapler-ink)' }}>
-              SDM Roadmap
+              Naikelas
             </span>
           </Link>
 
