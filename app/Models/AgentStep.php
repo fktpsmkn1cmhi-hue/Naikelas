@@ -11,14 +11,17 @@ class AgentStep extends Model
         'agent_run_id',
         'order',
         'title',
+        'tool_name',
         'status',
         'summary',
+        'output',
     ];
 
     protected function casts(): array
     {
         return [
             'order' => 'integer',
+            'output' => 'array',
         ];
     }
 
