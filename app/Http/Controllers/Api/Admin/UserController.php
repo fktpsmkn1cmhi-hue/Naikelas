@@ -32,4 +32,15 @@ class UserController extends Controller
 
         return response()->json($user->fresh());
     }
+
+    public function updateQuota(Request $request, User $user): JsonResponse
+    {
+        $validated = $request->validate([
+            'ai_quota' => ['required', 'integer', 'min:0', 'max:10000'],
+        ]);
+
+        $user->update($validated);
+
+        return response()->json($user->fresh());
+    }
 }

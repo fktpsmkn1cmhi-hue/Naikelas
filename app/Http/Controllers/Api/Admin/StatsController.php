@@ -40,6 +40,15 @@ class StatsController extends Controller
             ->when($request->query('user_id'), function ($query, $userId) {
                 $query->where('user_id', $userId);
             })
+            ->when($request->query('tool_name'), function ($query, $toolName) {
+                $query->where('action', 'like', "%{$toolName}%");
+            })
+            ->when($request->query('date_from'), function ($query, $dateFrom) {
+                $query->where('created_at', '>=', $dateFrom);
+            })
+            ->when($request->query('date_to'), function ($query, $dateTo) {
+                $query->where('created_at', '<=', $dateTo.' 23:59:59');
+            })
             ->latest('created_at')
             ->paginate($request->integer('per_page', 20));
 

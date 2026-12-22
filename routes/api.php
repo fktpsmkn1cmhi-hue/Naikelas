@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\Admin\ExportController;
+use App\Http\Controllers\Api\Admin\JobListingController;
 use App\Http\Controllers\Api\Admin\StatsController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\AgentController;
@@ -35,9 +38,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/jobs', [JobController::class, 'index']);
 
     Route::middleware(EnsureUserIsAdmin::class)->prefix('admin')->group(function () {
+        Route::get('/dashboard', [DashboardController::class, 'index']);
         Route::get('/users', [AdminUserController::class, 'index']);
         Route::patch('/users/{user}', [AdminUserController::class, 'update']);
+        Route::patch('/users/{user}/quota', [AdminUserController::class, 'updateQuota']);
+        Route::get('/jobs', [JobListingController::class, 'index']);
+        Route::post('/jobs', [JobListingController::class, 'store']);
+        Route::put('/jobs/{jobsListing}', [JobListingController::class, 'update']);
+        Route::delete('/jobs/{jobsListing}', [JobListingController::class, 'destroy']);
         Route::get('/activity-logs', [StatsController::class, 'activityLogs']);
         Route::get('/stats', [StatsController::class, 'index']);
+        Route::get('/export/users', [ExportController::class, 'users']);
+        Route::get('/export/stats', [ExportController::class, 'stats']);
     });
 });

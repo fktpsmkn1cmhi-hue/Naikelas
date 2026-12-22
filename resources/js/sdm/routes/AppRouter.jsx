@@ -1,7 +1,9 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
+import AdminRoute from './AdminRoute';
 import AppLayout from '../components/AppLayout';
+import AdminLayout from '../components/AdminLayout';
 import SmoothScrollProvider from '../components/SmoothScrollProvider';
 
 import LandingPage from '../pages/LandingPage';
@@ -17,6 +19,12 @@ import NextStepsPage from '../pages/NextStepsPage';
 import PortfolioPage from '../pages/PortfolioPage';
 import JobsPage from '../pages/JobsPage';
 import ProfilePage from '../pages/ProfilePage';
+
+import AdminDashboard from '../pages/admin/AdminDashboard';
+import AdminUsers from '../pages/admin/AdminUsers';
+import AdminJobs from '../pages/admin/AdminJobs';
+import AdminLogs from '../pages/admin/AdminLogs';
+import AdminExport from '../pages/admin/AdminExport';
 
 function PrivateShell({ children }) {
   return (
@@ -47,6 +55,15 @@ export default function AppRouter() {
           <Route path="/portfolio" element={<PrivateShell><PortfolioPage /></PrivateShell>} />
           <Route path="/jobs" element={<PrivateShell><JobsPage /></PrivateShell>} />
           <Route path="/profile" element={<PrivateShell><ProfilePage /></PrivateShell>} />
+
+          {/* Admin Panel */}
+          <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
+            <Route index element={<AdminDashboard />} />
+            <Route path="users" element={<AdminUsers />} />
+            <Route path="jobs" element={<AdminJobs />} />
+            <Route path="logs" element={<AdminLogs />} />
+            <Route path="export" element={<AdminExport />} />
+          </Route>
 
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
