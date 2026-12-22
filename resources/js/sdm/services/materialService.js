@@ -1,15 +1,13 @@
-import { simulateNetworkDelay } from './apiClient';
-import { getMaterialsByRoadmap } from '../mocks/mockData';
+import { apiClient } from './apiClient';
 
 export const materialService = {
   async getMaterials(roadmap) {
-    await simulateNetworkDelay(500, 750);
-    if (!roadmap) return [];
-    return getMaterialsByRoadmap(roadmap);
+    if (!roadmap || !roadmap.id) return [];
+    const { data } = await apiClient.get(`/roadmaps/${roadmap.id}/materials`);
+    return data;
   },
 
   async toggleCompleteItem(itemId, currentlyCompleted) {
-    await simulateNetworkDelay(500, 680);
     return { itemId, completed: !currentlyCompleted };
   },
 };

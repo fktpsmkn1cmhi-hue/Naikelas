@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\StartRunRequest;
+use App\Models\AgentRun;
+use App\Models\AgentStep;
+use App\Services\AgentOrchestrator;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class AgentController extends Controller
+{
+    public function __construct(
+        private AgentOrchestrator $orchestrator,
+    ) {}
+
+    public function store(StartRunRequest $request): JsonResponse
+    {
+        $run = $this->orchestrator->startRun(
+            $request->user(),
+            $request->validated('goalText'),
+        );
+
+        return response()->json($run->load('steps'), 201);
+    }
+
+    public function show(Request $request, AgentRun $run): JsonResponse
+    {
+        if ($run->user_id !== $request->user()->id) {
+            return response()->json([
+                'message' => 'Akses ditolak.',
+                'code' => 'FORBIDDEN',
+            ], 403);
+        }
+
+        return response()->json($run->load(['steps', 'approvals']));
+    }
+
+    public function execute(Request $request, AgentRun $run): JsonResponse
+    {
+        if ($run->user_id !== $request->user()->id) {
+            return response()->json([
+                'message' => 'Akses ditolak.',
+                'code' => 'FORBIDDEN',
+            ], 403);
+        }
+
+        $nextStep = $run->steps()
+            ->whereIn('status', ['waiting', 'running'])
+            ->orderBy('order')
+            ->first();
+
+        if (! $nextStep) {
+            return response()->json([
+                'message' => 'Tidak ada step yang bisa dijalankan.',
+                'code' => 'NO_PENDING_STEP',
+            ], 409);
+        }
+
+        $result = $this->orchestrator->executeStep($nextStep);
+
+        return response()->json($result);
+    }
+
+    public function retry(Request $request, AgentRun $run, AgentStep $step): JsonResponse
+    {
+        if ($run->user_id !== $request->user()->id) {
+            return response()->json([
+                'message' => 'Akses ditolak.',
+                'code' => 'FORBIDDEN',
+            ], 403);
+        }
+
+        if ($step->agent_run_id !== $run->id) {
+            return response()->json([
+                'message' => 'Step tidak ditemukan dalam run ini.',
+                'code' => 'NOT_FOUND',
+            ], 404);
+        }
+
+        if ($step->status !== 'failed') {
+            return response()->json([
+                'message' => 'Hanya step berstatus failed yang bisa di-retry.',
+                'code' => 'INVALID_STATE',
+            ], 409);
+        }
+
+        $result = $this->orchestrator->retryStep($step);
+
+        return response()->json($result);
+    }
+}

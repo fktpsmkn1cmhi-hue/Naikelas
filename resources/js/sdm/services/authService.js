@@ -1,63 +1,53 @@
-import { simulateNetworkDelay } from './apiClient';
+import { apiClient } from './apiClient';
 
 const STORAGE_USER_KEY = 'sdm_roadmap_user';
 const STORAGE_TOKEN_KEY = 'sdm_roadmap_token';
 
 export const authService = {
   async login({ email, password }) {
-    await simulateNetworkDelay(550, 780);
-    if (!email || !password || password.length < 4) {
-      throw new Error('Email dan kata sandi minimal 4 karakter wajib diisi.');
-    }
+    const { data } = await apiClient.post('/login', { email, password });
 
-    const existing = JSON.parse(localStorage.getItem(STORAGE_USER_KEY) || 'null');
-    const nameFromEmail = email.split('@')[0].replace(/[._-]/g, ' ');
-    const formattedName = nameFromEmail
-      .split(' ')
-      .filter(Boolean)
-      .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
-      .join(' ');
-
-    const user =
-      existing && existing.email === email
-        ? existing
-        : {
-            id: 'usr-101',
-            name: formattedName || 'Peserta SDM',
-            email,
-            role: 'Peserta Siap Kerja',
-            joinedAt: new Date().toISOString(),
-          };
-
-    localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(user));
-    localStorage.setItem(STORAGE_TOKEN_KEY, 'mock-jwt-token-sdm-roadmap');
-    return { user, token: 'mock-jwt-token-sdm-roadmap' };
+    localStorage.setItem(STORAGE_TOKEN_KEY, data.token);
+    localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(data.user));
+    return data;
   },
 
-  async register({ name, email, password, status }) {
-    await simulateNetworkDelay(600, 800);
-    if (!name || !email || !password || password.length < 4) {
-      throw new Error('Lengkapi nama, email valid, dan kata sandi minimal 4 karakter.');
-    }
+  async register({ name, email, password, password_confirmation }) {
+    const { data } = await apiClient.post('/register', {
+      name,
+      email,
+      password,
+      password_confirmation: password_confirmation || password,
+    });
 
-    const user = {
-      id: `usr-${Date.now()}`,
-      name: name.trim(),
-      email: email.trim(),
-      status: status || 'Siswa SMK/SMA',
-      role: 'Peserta Siap Kerja',
-      joinedAt: new Date().toISOString(),
-    };
-
-    localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(user));
-    localStorage.setItem(STORAGE_TOKEN_KEY, 'mock-jwt-token-sdm-roadmap');
-    return { user, token: 'mock-jwt-token-sdm-roadmap' };
+    localStorage.setItem(STORAGE_TOKEN_KEY, data.token);
+    localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(data.user));
+    return data;
   },
 
   async logout() {
-    await simulateNetworkDelay(300, 450);
-    localStorage.removeItem(STORAGE_TOKEN_KEY);
+    try {
+      await apiClient.post('/logout');
+    } finally {
+      localStorage.removeItem(STORAGE_TOKEN_KEY);
+      localStorage.removeItem(STORAGE_USER_KEY);
+    }
     return { success: true };
+  },
+
+  async getUser() {
+    const token = localStorage.getItem(STORAGE_TOKEN_KEY);
+    if (!token) return null;
+
+    try {
+      const { data } = await apiClient.get('/me');
+      localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(data));
+      return data;
+    } catch {
+      localStorage.removeItem(STORAGE_TOKEN_KEY);
+      localStorage.removeItem(STORAGE_USER_KEY);
+      return null;
+    }
   },
 
   getCurrentUser() {

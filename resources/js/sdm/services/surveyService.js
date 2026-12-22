@@ -1,20 +1,27 @@
-import { simulateNetworkDelay } from './apiClient';
-import { SURVEY_QUESTIONS, generateRoadmapFromSurvey } from '../mocks/mockData';
+import { apiClient } from './apiClient';
+import { SURVEY_QUESTIONS } from '../mocks/mockData';
 
 export const surveyService = {
+  /**
+   * Pertanyaan survei tetap statis dari frontend (tidak perlu endpoint).
+   */
   async getQuestions() {
-    await simulateNetworkDelay(500, 700);
     return SURVEY_QUESTIONS;
   },
 
+  /**
+   * Simpan jawaban survei ke backend.
+   */
   async submitSurvey(answers) {
-    await simulateNetworkDelay(650, 800);
-    const roadmap = generateRoadmapFromSurvey(answers, '', 1);
-    const surveyRecord = {
-      id: `srv-${Date.now()}`,
-      submittedAt: new Date().toISOString(),
-      answers,
-    };
-    return { surveyRecord, roadmap };
+    const { data } = await apiClient.post('/surveys', { answers });
+    return { surveyRecord: data };
+  },
+
+  /**
+   * Ambil survei terakhir user.
+   */
+  async getLatest() {
+    const { data } = await apiClient.get('/surveys/latest');
+    return data;
   },
 };

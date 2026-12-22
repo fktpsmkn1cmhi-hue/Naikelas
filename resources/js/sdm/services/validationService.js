@@ -1,14 +1,11 @@
-import { simulateNetworkDelay } from './apiClient';
 import { VALIDATION_QUESTIONS } from '../mocks/mockData';
 
 export const validationService = {
   async getAssessmentQuestions() {
-    await simulateNetworkDelay(500, 750);
     return VALIDATION_QUESTIONS;
   },
 
   async submitAssessment(selectedAnswers) {
-    await simulateNetworkDelay(600, 800);
     let correctCount = 0;
     const reviewLevelsMap = new Map();
 

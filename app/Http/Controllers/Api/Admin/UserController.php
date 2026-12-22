@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Http\Controllers\Api\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class UserController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $users = User::query()
+            ->when($request->query('search'), function ($query, $search) {
+                $query->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%");
+            })
+            ->latest()
+            ->paginate($request->integer('per_page', 15));
+
+        return response()->json($users);
+    }
+
+    public function update(Request $request, User $user): JsonResponse
+    {
+        $validated = $request->validate([
+            'role' => ['sometimes', 'string', 'in:user,admin'],
+        ]);
+
+        $user->update($validated);
+
+        return response()->json($user->fresh());
+    }
+}
