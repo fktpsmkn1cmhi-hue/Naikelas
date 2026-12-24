@@ -2,7 +2,7 @@
 @import "./tokens.css";
 
 /* ==========================================================================
-   GLOBAL STYLES — SDM Roadmap (Y2K Soft Pixel Office)
+   GLOBAL STYLES — Naikelas (Y2K Soft Pixel Office)
    GPU-only transitions (transform, opacity, color/background). No transition: all.
    ========================================================================== */
 
@@ -846,6 +846,95 @@ a {
   border-radius: 2px;
   box-shadow: 0 0 0 1px rgba(68, 56, 46, 0.18);
   animation: pixelConfettiFall 1.35s var(--ease-out) forwards;
+}
+
+.google-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 18px;
+  background: var(--ivory-paper);
+  color: var(--stapler-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  border: 2px solid var(--stapler-ink);
+  border-radius: var(--radius-control);
+  box-shadow: 3px 3px 0 var(--pixel-shadow-solid);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    box-shadow var(--dur-press) var(--ease-out),
+    background-color var(--dur-press) var(--ease-out),
+    opacity var(--dur-press) var(--ease-out);
+}
+.google-btn-full {
+  width: 100%;
+}
+.google-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 4px 4px 0 var(--pixel-shadow-pop);
+}
+.google-btn:active:not(:disabled) {
+  transform: scale(0.97);
+  box-shadow: 1px 1px 0 var(--pixel-shadow-solid);
+}
+.google-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.google-btn:focus-visible {
+  outline: 2px solid var(--cobalt-primary);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--cobalt-ring);
+}
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  font-size: var(--text-sm);
+  color: var(--pencil-tertiary);
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--hairline-default);
+}
+
+/* Stempel karet SETUJU / REVISI reusable (OfficeRoom & RoadmapApproval) */
+.stamp-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 18px;
+  font-family: var(--font-display);
+  font-variation-settings: 'ELGR' 1, 'ELSH' 2;
+  font-size: clamp(20px, 3.6vw, 30px);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  border: 4px solid;
+  border-radius: 6px;
+  pointer-events: none;
+  user-select: none;
+  transform: rotate(-10deg);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4);
+}
+.stamp-seal-setuju {
+  color: var(--stamp-mint-ink);
+  background: rgba(200, 248, 226, 0.88);
+  border-color: var(--stamp-mint-ink);
+}
+.stamp-seal-revisi {
+  color: var(--stamp-blush-ink);
+  background: rgba(255, 217, 234, 0.9);
+  border-color: var(--stamp-blush-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {

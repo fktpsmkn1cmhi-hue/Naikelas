@@ -52,7 +52,7 @@ export default function ProfilePage() {
         title="profil_pengguna.card"
         tone="blue"
         icon={<ComputerIcon className="w-4 h-4" />}
-        statusLeft="Akun peserta SDM Roadmap"
+        statusLeft="Akun peserta Naikelas"
         statusRight={`Tahap ${progress.unlockedStage} / 7`}
       >
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -60,7 +60,7 @@ export default function ProfilePage() {
             <Mascot mood="happy" size={72} />
             <div>
               <SplitHeading as="h1" immediate className="font-pixel text-2xl sm:text-3xl m-0">
-                {user?.name || 'Peserta SDM'}
+                {user?.name || 'Peserta Naikelas'}
               </SplitHeading>
               <p className="text-sm m-0" style={{ color: 'var(--graphite-secondary)' }}>
                 {user?.email}

@@ -15,7 +15,7 @@ export default function Stepper({ currentStage = 1, unlockedStage = 1, clickable
   const navigate = useNavigate();
 
   return (
-    <nav aria-label="Tahapan SDM Roadmap" className="w-full">
+    <nav aria-label="Tahapan Naikelas" className="w-full">
       <ol className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2 list-none p-0 m-0">
         {FLOW_STEPS.map((step) => {
           const isCompleted = step.id < unlockedStage;

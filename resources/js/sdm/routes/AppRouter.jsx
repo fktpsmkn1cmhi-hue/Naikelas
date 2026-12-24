@@ -19,6 +19,7 @@ import NextStepsPage from '../pages/NextStepsPage';
 import PortfolioPage from '../pages/PortfolioPage';
 import JobsPage from '../pages/JobsPage';
 import ProfilePage from '../pages/ProfilePage';
+import A2uiPlaygroundPage from '../pages/A2uiPlaygroundPage';
 
 import AdminDashboard from '../pages/admin/AdminDashboard';
 import AdminUsers from '../pages/admin/AdminUsers';
@@ -55,6 +56,7 @@ export default function AppRouter() {
           <Route path="/portfolio" element={<PrivateShell><PortfolioPage /></PrivateShell>} />
           <Route path="/jobs" element={<PrivateShell><JobsPage /></PrivateShell>} />
           <Route path="/profile" element={<PrivateShell><ProfilePage /></PrivateShell>} />
+          <Route path="/a2ui" element={<PrivateShell><A2uiPlaygroundPage /></PrivateShell>} />
 
           {/* Admin Panel */}
           <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>

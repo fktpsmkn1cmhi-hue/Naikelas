@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { roadmapService } from '../../services/roadmapService';
 import RoadmapTimeline from '../roadmap/RoadmapTimeline';
@@ -12,6 +13,7 @@ import { PixelCelebration } from '../../components/StateFeedback';
 export default function RoadmapApproval() {
   const { progress, updateRoadmapRevision, approveCurrentRoadmap, recordCollaboration } = useApp();
   const navigate = useNavigate();
+  const reduce = useReducedMotion();
 
   const [showRevisionForm, setShowRevisionForm] = useState(false);
   const [revisionNote, setRevisionNote] = useState('');
@@ -19,13 +21,12 @@ export default function RoadmapApproval() {
   const [loadingAction, setLoadingAction] = useState(false);
   const [error, setError] = useState('');
   const [celebrating, setCelebrating] = useState(false);
+  const [stamp, setStamp] = useState(() =>
+    progress.roadmap?.approved ? { type: 'setuju', id: 'approved-initial' } : null
+  );
 
   const roadmap = progress.roadmap;
 
-  /**
-   * Langkah 1 Diskusi Revisi: Koko menyiapkan pratinjau DAMPAK perubahan (waktu, fokus)
-   * SEBELUM perubahan diterapkan. Tidak ada perubahan tanpa persetujuan pengguna.
-   */
   const handlePreviewRevision = async (e) => {
     e.preventDefault();
     setError('');
@@ -46,6 +47,7 @@ export default function RoadmapApproval() {
 
   const handleConfirmRevision = () => {
     if (!pendingPreview) return;
+    setStamp({ type: 'revisi', id: Date.now() });
     updateRoadmapRevision(pendingPreview.candidate);
     recordCollaboration({
       topic: 'Revisi Roadmap',
@@ -75,6 +77,7 @@ export default function RoadmapApproval() {
     setLoadingAction(true);
     try {
       const approved = await roadmapService.approveRoadmap(roadmap);
+      setStamp({ type: 'setuju', id: Date.now() });
       approveCurrentRoadmap(approved);
       recordCollaboration({
         topic: 'Persetujuan Roadmap',
@@ -96,17 +99,34 @@ export default function RoadmapApproval() {
     <div className="space-y-6">
       <PixelCelebration active={celebrating} />
 
-      <PixelCard variant="blue" animate={false} className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+      <PixelCard variant="blue" animate={false} className="relative overflow-hidden flex flex-col sm:flex-row items-start sm:items-center gap-4">
         <Mascot mood={showRevisionForm || pendingPreview ? 'thinking' : 'greeting'} size={70} />
-        <div className="space-y-1">
+        <div className="space-y-1 pr-24 sm:pr-32">
           <h2 className="font-pixel text-2xl m-0 tabular-nums">
             Diskusikan Roadmap v{roadmap.version} Bersama Koko
           </h2>
           <p className="text-xs sm:text-sm m-0" style={{ color: 'var(--graphite-secondary)' }}>
-            Koko tidak akan mengubah roadmap tanpa persetujuanmu. Jika kamu meminta ubah, Koko akan
-            menunjukkan dampaknya terhadap estimasi waktu terlebih dahulu.
+            Koko tidak akan mengubah roadmap tanpa persetujuanmu. Beri cap SETUJU untuk mulai belajar, atau cap REVISI untuk melihat dampak perubahan estimasi waktu lebih dulu.
           </p>
         </div>
+
+        <AnimatePresence>
+          {stamp && (
+            <motion.div
+              key={stamp.id}
+              initial={reduce ? false : { rotate: -22, scale: 1.8, opacity: 0 }}
+              animate={{ rotate: -10, scale: 1, opacity: 1 }}
+              exit={reduce ? undefined : { scale: 0.9, opacity: 0 }}
+              transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 20 }}
+              className={`stamp-seal absolute right-4 top-4 ${
+                stamp.type === 'setuju' ? 'stamp-seal-setuju' : 'stamp-seal-revisi'
+              }`}
+              aria-live="polite"
+            >
+              {stamp.type === 'setuju' ? 'SETUJU' : 'REVISI'}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </PixelCard>
 
       {roadmap.revisionNote && (
@@ -140,20 +160,20 @@ export default function RoadmapApproval() {
       {!pendingPreview && (
         <div className="flex flex-wrap gap-3">
           <Button
-            variant="primary"
+            variant="mint"
             size="lg"
             loading={loadingAction && !showRevisionForm}
             onClick={handleApprove}
           >
-            ✓ Setuju & Mulai Materi 5 Level
+            Cap SETUJU & Mulai Materi 5 Level
           </Button>
           <Button
-            variant="butter"
+            variant="danger"
             size="lg"
             disabled={loadingAction}
             onClick={() => setShowRevisionForm((prev) => !prev)}
           >
-            Minta Ubah Roadmap
+            Cap REVISI Roadmap
           </Button>
         </div>
       )}

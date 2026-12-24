@@ -20,7 +20,7 @@ const PADDING_CLASS = {
 const EASE_OUT = [0.23, 1, 0.32, 1];
 
 /**
- * Komponen dasar tunggal PixelCard untuk SELURUH card di aplikasi SDM Roadmap.
+ * Komponen dasar tunggal PixelCard untuk SELURUH card di aplikasi Naikelas.
  * - Sudut berundak halus (stepped corners 2-3px), border pixel, dan bayangan pixel offset solid.
  * - Animasi masuk & hover memakai `motion/react` (menghormati prefers-reduced-motion).
  * - Mendukung variasi warna via `variant`, padding via `padding`, dan state interaktif/fokus.

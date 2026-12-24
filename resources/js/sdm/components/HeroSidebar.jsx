@@ -82,7 +82,7 @@ export default function HeroSidebar({ heroTriggerSelector = '#hero-section' }) {
           <div className={isCompact ? 'flex justify-center px-2' : 'px-3'}>
             <a
               href="#hero-section"
-              aria-label="SDM Roadmap — Kembali ke atas"
+              aria-label="Naikelas — Kembali ke atas"
               className="hero-nav-item group relative flex items-center gap-2.5 min-h-[44px] rounded-[8px] px-1.5"
             >
               <span
@@ -97,7 +97,7 @@ export default function HeroSidebar({ heroTriggerSelector = '#hero-section' }) {
               </span>
               <div className="hero-sidebar-label min-w-0 leading-tight">
                 <div className="font-pixel text-lg font-bold truncate" style={{ color: 'var(--stapler-ink)' }}>
-                  SDM Roadmap
+                  Naikelas
                 </div>
                 <div className="text-xs truncate" style={{ color: 'var(--pencil-tertiary)' }}>
                   Meja Karier
@@ -105,7 +105,7 @@ export default function HeroSidebar({ heroTriggerSelector = '#hero-section' }) {
               </div>
               {isCompact && (
                 <span role="tooltip" className="hero-tooltip">
-                  SDM Roadmap
+                  Naikelas
                 </span>
               )}
             </a>
@@ -255,7 +255,7 @@ export default function HeroSidebar({ heroTriggerSelector = '#hero-section' }) {
               <ComputerIcon className="w-5 h-5" />
             </span>
             <span className="font-pixel text-lg font-bold" style={{ color: 'var(--stapler-ink)' }}>
-              SDM Roadmap
+              Naikelas
             </span>
           </a>
 

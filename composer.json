@@ -14,7 +14,7 @@
         "laravel/chisel": "^0.1.0",
         "laravel/fortify": "^1.45.0",
         "laravel/framework": "^13.17",
-        "laravel/sanctum": "*",
+        "laravel/socialite": "*",
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14"
     },
@@ -80,6 +80,7 @@
             "@php artisan package:discover --ansi"
         ],
         "post-update-cmd": [
+            "@php artisan install:features --ansi",
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
         ],
         "post-root-package-install": [
@@ -99,6 +100,7 @@
             "dont-discover": [],
             "installer": {
                 "post-create-project": [
+                    "@php artisan install:features --ansi"
                 ]
             }
         }

@@ -114,7 +114,7 @@ export default function MascotIntroModal({
 
   return (
     <div
-      className="intro-backdrop fixed inset-0 z-50 flex items-end justify-center p-3 sm:p-6 md:p-8"
+      className="intro-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 md:p-8"
       data-lenis-prevent
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -126,28 +126,27 @@ export default function MascotIntroModal({
         aria-modal="true"
         aria-labelledby="intro-dialog-heading"
         aria-describedby="intro-dialog-desc"
-        className="rpg-dialog-enter relative w-full max-w-4xl"
+        className="rpg-dialog-enter flex w-full max-w-2xl flex-col items-center"
       >
-        {/* Baris atas: Tab Nama RPG di kiri + Karakter Koko besar tanpa background di kanan */}
-        <div className="flex items-end justify-between px-1 sm:px-3">
-          <div className="rpg-nameplate">
-            <span>KOKO AI</span>
-            <span className="text-xs opacity-75 tabular-nums font-sans font-semibold">
-              {stepIdx + 1}/{steps.length}
-            </span>
-          </div>
-
-          <div className="-mb-3 sm:-mb-4 mr-1 sm:mr-4 relative z-10 pointer-events-none select-none">
-            <Mascot
-              mood={currentStep.mood || 'greeting'}
-              size={188}
-              className="w-[138px] h-[138px] sm:w-[196px] sm:h-[196px] drop-shadow-[0_6px_0_rgba(20,18,16,0.45)]"
-            />
-          </div>
+        {/* Tab nama RPG di atas karakter, seperti jendela dialog RPG */}
+        <div className="rpg-nameplate mb-1">
+          <span>KOKO AI</span>
+          <span className="text-xs opacity-75 tabular-nums font-sans font-semibold">
+            {stepIdx + 1}/{steps.length}
+          </span>
         </div>
 
-        {/* Kotak Dialog RPG Gelap dengan Double Pixel Border & 4 Corner Dots */}
-        <div className="rpg-dialog-box relative z-20 px-5 py-5 sm:px-7 sm:py-6 space-y-3">
+        {/* Maskot berdiri di tengah layar, latar belakang halaman sudah di-blur */}
+        <div className="-mb-5 relative z-10 pointer-events-none select-none">
+          <Mascot
+            mood={currentStep.mood || 'greeting'}
+            size={188}
+            className="w-[150px] h-[150px] sm:w-[200px] sm:h-[200px] drop-shadow-[0_6px_0_rgba(20,18,16,0.45)]"
+          />
+        </div>
+
+        {/* Kotak dialog RPG gelap dengan double pixel border & 4 corner dots */}
+        <div className="rpg-dialog-box relative z-20 w-full px-5 py-5 sm:px-7 sm:py-6 space-y-3">
           <span className="rpg-corner-dot top-2.5 left-2.5" aria-hidden="true" />
           <span className="rpg-corner-dot top-2.5 right-2.5" aria-hidden="true" />
           <span className="rpg-corner-dot bottom-2.5 left-2.5" aria-hidden="true" />
