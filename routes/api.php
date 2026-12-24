@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\A2uiController;
 use App\Http\Controllers\AgentController;
 use App\Services\GeminiService;
 use Illuminate\Http\JsonResponse;
@@ -58,5 +59,9 @@ Route::prefix('sdm')->group(function (): void {
         Route::post('/agent/approvals/{approvalId}', [AgentController::class, 'approve'])
             ->whereNumber('approvalId')
             ->name('sdm.agent.approve');
+
+        // Integrasi A2UI v1.0 (Agent-to-User Interface)
+        Route::post('/a2ui/generate', [A2uiController::class, 'generate'])->name('sdm.a2ui.generate');
+        Route::post('/a2ui/action', [A2uiController::class, 'action'])->name('sdm.a2ui.action');
     });
 });

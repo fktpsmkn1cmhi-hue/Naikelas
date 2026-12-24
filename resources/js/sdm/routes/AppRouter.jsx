@@ -17,6 +17,7 @@ import NextStepsPage from '../pages/NextStepsPage';
 import PortfolioPage from '../pages/PortfolioPage';
 import JobsPage from '../pages/JobsPage';
 import ProfilePage from '../pages/ProfilePage';
+import A2uiPlaygroundPage from '../pages/A2uiPlaygroundPage';
 
 function PrivateShell({ children }) {
   return (
@@ -47,6 +48,7 @@ export default function AppRouter() {
           <Route path="/portfolio" element={<PrivateShell><PortfolioPage /></PrivateShell>} />
           <Route path="/jobs" element={<PrivateShell><JobsPage /></PrivateShell>} />
           <Route path="/profile" element={<PrivateShell><ProfilePage /></PrivateShell>} />
+          <Route path="/a2ui" element={<PrivateShell><A2uiPlaygroundPage /></PrivateShell>} />
 
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
