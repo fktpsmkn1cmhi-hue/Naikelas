@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('approvals', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('agent_run_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('agent_run_id')->constrained('agent_runs')->cascadeOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->string('action_type');
             $table->string('title');

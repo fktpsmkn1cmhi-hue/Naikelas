@@ -11,43 +11,50 @@ import { apiClient } from './apiClient';
  */
 
 export const agentService = {
-  /**
-   * Membuat agent run baru dan mengembalikan run + 4 step.
-   */
   async createRun({ goalText }) {
     const { data } = await apiClient.post('/agent/runs', { goalText });
     return data;
   },
 
-  /**
-   * Ambil detail run beserta steps dan approvals.
-   */
+  async createPlan({ goalText }) {
+    const { data } = await apiClient.post('/agent/runs', { goalText });
+    return data;
+  },
+
   async getRun(runId) {
     const { data } = await apiClient.get(`/agent/runs/${runId}`);
     return data;
   },
 
-  /**
-   * Eksekusi step berikutnya yang masih waiting/running.
-   */
   async executeNextStep(runId) {
     const { data } = await apiClient.post(`/agent/runs/${runId}/execute`);
     return data;
   },
 
-  /**
-   * Retry step yang gagal.
-   */
+  async executeStep(step) {
+    const { data } = await apiClient.post(`/agent/runs/${step.agent_run_id}/execute`);
+    return data;
+  },
+
   async retryStep(runId, stepId) {
     const { data } = await apiClient.post(`/agent/runs/${runId}/steps/${stepId}/retry`);
     return data;
   },
 
-  /**
-   * Kirim keputusan approval (approved / rejected).
-   */
   async decide(approvalId, decision) {
     const { data } = await apiClient.post(`/agent/approvals/${approvalId}/decision`, { decision });
     return data;
+  },
+
+  buildApprovalRequest({ actionType, title, whatWillBeDone, reason, dataUsed, impact }) {
+    return {
+      actionType,
+      title,
+      whatWillBeDone,
+      reason,
+      dataUsed: dataUsed || [],
+      impact,
+      createdAt: new Date().toISOString(),
+    };
   },
 };

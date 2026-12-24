@@ -22,6 +22,9 @@ class AgentRun extends Model
 
     protected $fillable = [
         'user_id',
+        'goal_text',
+        'target_role',
+        'track_name',
         'agent_role',
         'status',
         'turn_count',
@@ -46,7 +49,7 @@ class AgentRun extends Model
 
     public function steps(): HasMany
     {
-        return $this->hasMany(AgentStep::class)->orderBy('step_order');
+        return $this->hasMany(AgentStep::class)->orderBy('order');
     }
 
     public function approvals(): HasMany

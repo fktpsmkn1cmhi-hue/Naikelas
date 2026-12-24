@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\A2uiController;
+use App\Http\Controllers\AgentController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\ExportController;
 use App\Http\Controllers\Api\Admin\JobListingController;
@@ -13,7 +14,6 @@ use App\Http\Controllers\Api\JobController;
 use App\Http\Controllers\Api\MaterialController;
 use App\Http\Controllers\Api\RoadmapController;
 use App\Http\Controllers\Api\SurveyController;
-use App\Http\Controllers\AgentController;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Services\GeminiService;
 use Illuminate\Http\JsonResponse;

@@ -75,8 +75,8 @@ class PortfolioDraftService
         $prompt = "Susun draf JSON portofolio (HANYA field skills dan projects) untuk target posisi \"{$targetRole}\" di bidang \"{$trackName}\".\n"
             ."ATURAN ANTI-HALUSINASI:\n"
             ."- JANGAN menyertakan biodata (nama, email, HP).\n"
-            ."- Gunakan HANYA skill nyata berikut (boleh dirapikan bahasanya): ".json_encode($knownSkills, JSON_UNESCAPED_UNICODE)."\n"
-            ."- Gunakan HANYA projek nyata pengguna berikut (jangan menambah projek fiktif; jika kosong, kembalikan array projects kosong []): "
+            .'- Gunakan HANYA skill nyata berikut (boleh dirapikan bahasanya): '.json_encode($knownSkills, JSON_UNESCAPED_UNICODE)."\n"
+            .'- Gunakan HANYA projek nyata pengguna berikut (jangan menambah projek fiktif; jika kosong, kembalikan array projects kosong []): '
             .json_encode($realProjects, JSON_UNESCAPED_UNICODE)."\n"
             .($focusNote !== '' ? "Catatan fokus pengguna: {$focusNote}\n" : '');
 

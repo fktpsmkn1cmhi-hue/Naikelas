@@ -22,23 +22,34 @@ class AgentStep extends Model
 
     protected $fillable = [
         'agent_run_id',
+        'order',
         'step_order',
+        'title',
         'tool_name',
         'tool_args',
         'tool_result',
         'status',
+        'summary',
+        'output',
     ];
 
     protected function casts(): array
     {
         return [
+            'order' => 'integer',
             'step_order' => 'integer',
             'tool_args' => 'array',
             'tool_result' => 'array',
+            'output' => 'array',
         ];
     }
 
     public function run(): BelongsTo
+    {
+        return $this->belongsTo(AgentRun::class, 'agent_run_id');
+    }
+
+    public function agentRun(): BelongsTo
     {
         return $this->belongsTo(AgentRun::class, 'agent_run_id');
     }

@@ -129,27 +129,32 @@ export function AppProvider({ children }) {
     }, []);
 
     const saveSurveyAndRoadmap = useCallback((surveyRecord, roadmap) => {
-        setProgress((prev) => ({
-            ...prev,
-            unlockedStage: Math.max(prev.unlockedStage, 2),
-            surveyAnswers: surveyRecord.answers,
-            surveyHistory: [surveyRecord, ...prev.surveyHistory],
-            roadmap,
-            completedMaterialIds: [],
-            validationResult: null,
-            roadmapHistory: [
-                {
-                    id: roadmap.id,
-                    version: roadmap.version,
-                    trackName: roadmap.trackName,
-                    careerGoal: roadmap.careerGoal,
-                    approved: false,
-                    revisionNote: roadmap.revisionNote,
-                    createdAt: roadmap.createdAt,
-                },
-                ...prev.roadmapHistory,
-            ],
-        }));
+        setProgress((prev) => {
+            const updated = {
+                ...prev,
+                unlockedStage: Math.max(prev.unlockedStage, 2),
+                surveyAnswers: surveyRecord.answers,
+                surveyHistory: [surveyRecord, ...prev.surveyHistory],
+            };
+            if (roadmap) {
+                updated.roadmap = roadmap;
+                updated.completedMaterialIds = [];
+                updated.validationResult = null;
+                updated.roadmapHistory = [
+                    {
+                        id: roadmap.id,
+                        version: roadmap.version,
+                        trackName: roadmap.trackName,
+                        careerGoal: roadmap.careerGoal,
+                        approved: false,
+                        revisionNote: roadmap.revisionNote,
+                        createdAt: roadmap.createdAt,
+                    },
+                    ...prev.roadmapHistory,
+                ];
+            }
+            return updated;
+        });
     }, []);
 
     const updateRoadmapRevision = useCallback((revisedRoadmap) => {

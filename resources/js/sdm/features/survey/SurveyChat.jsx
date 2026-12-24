@@ -95,7 +95,7 @@ export default function SurveyChat() {
       setIsTyping(true);
       setSubmitting(true);
       try {
-        const { surveyRecord, roadmap } = await surveyService.submitSurvey(updatedAnswers);
+        const { surveyRecord } = await surveyService.submitSurvey(updatedAnswers);
         setIsTyping(false);
         setMessages((prev) => [
           ...prev,
@@ -103,13 +103,13 @@ export default function SurveyChat() {
             id: 'ai-done',
             sender: 'ai',
             mood: 'cheering',
-            text: `Analisis selesai. Roadmap "${roadmap.trackName}" sudah disusun untuk target "${roadmap.careerGoal}". Membuka halaman Roadmap sekarang.`,
+            text: 'Survei selesai disimpan! Koko akan menyusun roadmap untukmu. Membuka halaman perencanaan sekarang.',
           },
         ]);
-        saveSurveyAndRoadmap(surveyRecord, roadmap);
+        saveSurveyAndRoadmap(surveyRecord, null);
         setCelebrating(true);
         setTimeout(() => {
-          navigate('/roadmap');
+          navigate('/dashboard');
         }, 1400);
       } catch (err) {
         setIsTyping(false);

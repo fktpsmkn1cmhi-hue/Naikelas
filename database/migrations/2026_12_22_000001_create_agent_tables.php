@@ -13,8 +13,11 @@ return new class extends Migration
         Schema::create('agent_runs', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('agent_role', 40);
-            $table->string('status', 32)->default('running');
+            $table->text('goal_text')->nullable();
+            $table->string('target_role')->nullable();
+            $table->string('track_name')->nullable();
+            $table->string('agent_role', 40)->nullable();
+            $table->string('status', 32)->default('pending');
             $table->unsignedTinyInteger('turn_count')->default(0);
             $table->unsignedTinyInteger('max_turns')->default(6);
             $table->json('conversation_history')->nullable();
@@ -28,11 +31,15 @@ return new class extends Migration
         Schema::create('agent_steps', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('agent_run_id')->constrained('agent_runs')->cascadeOnDelete();
-            $table->unsignedSmallInteger('step_order');
-            $table->string('tool_name', 80);
+            $table->unsignedTinyInteger('order')->nullable();
+            $table->unsignedSmallInteger('step_order')->nullable();
+            $table->string('title')->nullable();
+            $table->string('tool_name', 80)->nullable();
+            $table->string('status', 32)->default('pending');
+            $table->text('summary')->nullable();
+            $table->json('output')->nullable();
             $table->json('tool_args')->nullable();
             $table->json('tool_result')->nullable();
-            $table->string('status', 32)->default('pending');
             $table->timestamps();
 
             $table->index(['agent_run_id', 'step_order']);

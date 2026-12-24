@@ -12,7 +12,7 @@ Route::view('/login', 'sdm')->name('login');
 Route::view('/register', 'sdm')->name('register');
 
 // Autentikasi Google (Socialite) dan sesi untuk frontend React.
-//letakkan DI ATAS route tangkap-semua di bawah, kalau tidak /auth/* akan ditelan React.
+// letakkan DI ATAS route tangkap-semua di bawah, kalau tidak /auth/* akan ditelan React.
 Route::get('/auth/google', [GoogleAuthController::class, 'redirect']);
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback']);
 
