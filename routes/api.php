@@ -14,15 +14,18 @@ use App\Http\Controllers\Api\JobController;
 use App\Http\Controllers\Api\MaterialController;
 use App\Http\Controllers\Api\RoadmapController;
 use App\Http\Controllers\Api\SurveyController;
+use App\Http\Controllers\Api\UserProfileController;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Services\GeminiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/login', [AuthController::class, 'login']);
-Route::post('/register', [AuthController::class, 'register']);
+Route::middleware('throttle:auth')->group(function () {
+    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/register', [AuthController::class, 'register']);
+});
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
 
@@ -41,7 +44,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/jobs', [JobController::class, 'index']);
 
-    Route::middleware(EnsureUserIsAdmin::class)->prefix('admin')->group(function () {
+    Route::get('/profile', [UserProfileController::class, 'show']);
+    Route::put('/profile', [UserProfileController::class, 'update']);
+    Route::get('/progress', [UserProfileController::class, 'progress']);
+    Route::post('/progress/complete-level', [UserProfileController::class, 'completeLevel']);
+    Route::get('/streak', [UserProfileController::class, 'streak']);
+
+    Route::middleware([EnsureUserIsAdmin::class, 'throttle:admin'])->prefix('admin')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index']);
         Route::get('/users', [AdminUserController::class, 'index']);
         Route::patch('/users/{user}', [AdminUserController::class, 'update']);

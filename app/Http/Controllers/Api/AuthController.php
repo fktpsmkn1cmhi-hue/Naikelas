@@ -25,8 +25,12 @@ class AuthController extends Controller
         $token = $user->createToken('api')->plainTextToken;
 
         return response()->json([
-            'user' => $user,
-            'token' => $token,
+            'success' => true,
+            'data' => [
+                'user' => $user,
+                'token' => $token,
+            ],
+            'message' => 'Registrasi berhasil.',
         ], 201);
     }
 
@@ -36,6 +40,7 @@ class AuthController extends Controller
 
         if (! $user || ! Hash::check($request->validated('password'), $user->password)) {
             return response()->json([
+                'success' => false,
                 'message' => 'Email atau password salah.',
                 'code' => 'INVALID_CREDENTIALS',
             ], 401);
@@ -47,6 +52,7 @@ class AuthController extends Controller
 
             if (! $code && ! $recoveryCode) {
                 return response()->json([
+                    'success' => false,
                     'message' => 'Akun ini memerlukan kode 2FA.',
                     'code' => 'TWO_FACTOR_REQUIRED',
                     'two_factor_required' => true,
@@ -70,6 +76,7 @@ class AuthController extends Controller
 
             if (! $valid) {
                 return response()->json([
+                    'success' => false,
                     'message' => 'Kode 2FA tidak valid.',
                     'code' => 'INVALID_TWO_FACTOR',
                 ], 401);
@@ -79,20 +86,30 @@ class AuthController extends Controller
         $token = $user->createToken('api')->plainTextToken;
 
         return response()->json([
-            'user' => $user,
-            'token' => $token,
+            'success' => true,
+            'data' => [
+                'user' => $user,
+                'token' => $token,
+            ],
+            'message' => 'Login berhasil.',
         ]);
     }
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json($request->user());
+        return response()->json([
+            'success' => true,
+            'data' => $request->user(),
+        ]);
     }
 
     public function logout(Request $request): JsonResponse
     {
         $request->user()->currentAccessToken()->delete();
 
-        return response()->json(['message' => 'Berhasil logout.']);
+        return response()->json([
+            'success' => true,
+            'message' => 'Berhasil logout.',
+        ]);
     }
 }

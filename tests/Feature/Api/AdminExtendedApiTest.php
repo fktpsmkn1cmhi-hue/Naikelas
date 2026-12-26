@@ -44,14 +44,16 @@ class AdminExtendedApiTest extends TestCase
             ->getJson('/api/admin/dashboard');
 
         $response->assertOk()
-            ->assertJsonStructure(['totalUsers', 'activeUsers', 'totalRuns', 'approvalRate', 'totalQuotaUsed']);
+            ->assertJson(['success' => true])
+            ->assertJsonStructure(['success', 'data' => ['totalUsers', 'activeUsers', 'totalRuns', 'approvalRate', 'totalQuotaUsed']]);
     }
 
     public function test_non_admin_cannot_view_dashboard(): void
     {
         $this->actingAs($this->user, 'sanctum')
             ->getJson('/api/admin/dashboard')
-            ->assertStatus(403);
+            ->assertStatus(403)
+            ->assertJson(['success' => false]);
     }
 
     // --- Jobs CRUD ---
@@ -69,7 +71,8 @@ class AdminExtendedApiTest extends TestCase
             ->getJson('/api/admin/jobs');
 
         $response->assertOk()
-            ->assertJsonStructure(['data', 'current_page']);
+            ->assertJson(['success' => true])
+            ->assertJsonStructure(['success', 'data', 'current_page']);
         $this->assertCount(1, $response->json('data'));
     }
 
@@ -86,8 +89,9 @@ class AdminExtendedApiTest extends TestCase
             ]);
 
         $response->assertStatus(201)
-            ->assertJsonPath('title', 'Junior Front-End')
-            ->assertJsonPath('track', 'Web & Aplikasi Digital');
+            ->assertJson(['success' => true])
+            ->assertJsonPath('data.title', 'Junior Front-End')
+            ->assertJsonPath('data.track', 'Web & Aplikasi Digital');
 
         $this->assertDatabaseHas('jobs_listing', ['title' => 'Junior Front-End']);
     }
@@ -122,8 +126,9 @@ class AdminExtendedApiTest extends TestCase
             ]);
 
         $response->assertOk()
-            ->assertJsonPath('title', 'New Title')
-            ->assertJsonPath('is_active', false);
+            ->assertJson(['success' => true])
+            ->assertJsonPath('data.title', 'New Title')
+            ->assertJsonPath('data.is_active', false);
     }
 
     public function test_admin_can_delete_job(): void
@@ -138,7 +143,8 @@ class AdminExtendedApiTest extends TestCase
         $response = $this->actingAs($this->admin, 'sanctum')
             ->deleteJson("/api/admin/jobs/{$job->id}");
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertJson(['success' => true]);
         $this->assertDatabaseMissing('jobs_listing', ['id' => $job->id]);
     }
 
@@ -163,7 +169,8 @@ class AdminExtendedApiTest extends TestCase
             ]);
 
         $response->assertOk()
-            ->assertJsonPath('ai_quota', 100);
+            ->assertJson(['success' => true])
+            ->assertJsonPath('data.ai_quota', 100);
 
         $this->assertDatabaseHas('users', [
             'id' => $this->user->id,
@@ -238,7 +245,8 @@ class AdminExtendedApiTest extends TestCase
         $response = $this->actingAs($this->admin, 'sanctum')
             ->getJson('/api/admin/activity-logs?date_from=2026-12-21&date_to=2026-12-22');
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertJson(['success' => true]);
         $this->assertCount(1, $response->json('data'));
     }
 
@@ -258,7 +266,8 @@ class AdminExtendedApiTest extends TestCase
         $response = $this->actingAs($this->admin, 'sanctum')
             ->getJson('/api/admin/activity-logs?tool_name=CariLowongan');
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertJson(['success' => true]);
         $this->assertCount(1, $response->json('data'));
     }
 }

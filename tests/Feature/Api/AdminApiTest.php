@@ -39,7 +39,8 @@ class AdminApiTest extends TestCase
             ->getJson('/api/admin/users');
 
         $response->assertOk()
-            ->assertJsonStructure(['data', 'current_page']);
+            ->assertJson(['success' => true])
+            ->assertJsonStructure(['success', 'data', 'current_page']);
     }
 
     public function test_non_admin_cannot_list_users(): void
@@ -48,7 +49,7 @@ class AdminApiTest extends TestCase
             ->getJson('/api/admin/users');
 
         $response->assertStatus(403)
-            ->assertJson(['code' => 'FORBIDDEN']);
+            ->assertJson(['success' => false, 'code' => 'FORBIDDEN']);
     }
 
     public function test_admin_can_search_users(): void
@@ -56,7 +57,8 @@ class AdminApiTest extends TestCase
         $response = $this->actingAs($this->admin, 'sanctum')
             ->getJson('/api/admin/users?search=Peserta');
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertJson(['success' => true]);
         $this->assertCount(1, $response->json('data'));
     }
 
@@ -68,7 +70,8 @@ class AdminApiTest extends TestCase
             ]);
 
         $response->assertOk()
-            ->assertJsonPath('role', 'admin');
+            ->assertJson(['success' => true])
+            ->assertJsonPath('data.role', 'admin');
 
         $this->assertDatabaseHas('users', [
             'id' => $this->user->id,
@@ -92,7 +95,8 @@ class AdminApiTest extends TestCase
             ->getJson('/api/admin/stats');
 
         $response->assertOk()
-            ->assertJsonStructure(['totalUsers', 'totalRuns', 'totalApprovals', 'approvalRate']);
+            ->assertJson(['success' => true])
+            ->assertJsonStructure(['success', 'data' => ['totalUsers', 'totalRuns', 'totalApprovals', 'approvalRate']]);
     }
 
     public function test_non_admin_cannot_view_stats(): void
@@ -109,7 +113,8 @@ class AdminApiTest extends TestCase
             ->getJson('/api/admin/activity-logs');
 
         $response->assertOk()
-            ->assertJsonStructure(['data', 'current_page']);
+            ->assertJson(['success' => true])
+            ->assertJsonStructure(['success', 'data', 'current_page']);
     }
 
     public function test_non_admin_cannot_view_activity_logs(): void

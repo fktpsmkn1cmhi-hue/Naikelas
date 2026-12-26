@@ -19,11 +19,15 @@ class RoadmapController extends Controller
 
         if (! $roadmap) {
             return response()->json([
+                'success' => false,
                 'message' => 'Belum ada roadmap aktif.',
                 'code' => 'NOT_FOUND',
             ], 404);
         }
 
-        return response()->json($roadmap);
+        return response()->json([
+            'success' => true,
+            'data' => $roadmap,
+        ]);
     }
 }

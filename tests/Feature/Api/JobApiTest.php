@@ -31,9 +31,10 @@ class JobApiTest extends TestCase
             ->getJson('/api/jobs');
 
         $response->assertOk()
-            ->assertJsonStructure(['items', 'source']);
+            ->assertJson(['success' => true])
+            ->assertJsonStructure(['success', 'data' => ['items', 'source']]);
 
-        $this->assertNotEmpty($response->json('items'));
+        $this->assertNotEmpty($response->json('data.items'));
     }
 
     public function test_jobs_filtered_by_target_role(): void
@@ -41,9 +42,10 @@ class JobApiTest extends TestCase
         $response = $this->actingAs($this->user, 'sanctum')
             ->getJson('/api/jobs?targetRole=Staff+Administrasi+Kantor');
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertJson(['success' => true]);
 
-        foreach ($response->json('items') as $job) {
+        foreach ($response->json('data.items') as $job) {
             $this->assertSame('Administrasi Kantor & Data', $job['category']);
         }
     }
@@ -53,9 +55,10 @@ class JobApiTest extends TestCase
         $response = $this->actingAs($this->user, 'sanctum')
             ->getJson('/api/jobs?category=Customer+Service+%26+Operasional+Bisnis');
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertJson(['success' => true]);
 
-        foreach ($response->json('items') as $job) {
+        foreach ($response->json('data.items') as $job) {
             $this->assertSame('Customer Service & Operasional Bisnis', $job['category']);
         }
     }
@@ -65,9 +68,10 @@ class JobApiTest extends TestCase
         $response = $this->actingAs($this->user, 'sanctum')
             ->getJson('/api/jobs?city=Bandung');
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertJson(['success' => true]);
 
-        foreach ($response->json('items') as $job) {
+        foreach ($response->json('data.items') as $job) {
             $this->assertStringContainsString('Bandung', $job['location']);
         }
     }
@@ -77,8 +81,9 @@ class JobApiTest extends TestCase
         $response = $this->actingAs($this->user, 'sanctum')
             ->getJson('/api/jobs?limit=2');
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertJson(['success' => true]);
 
-        $this->assertLessThanOrEqual(2, count($response->json('items')));
+        $this->assertLessThanOrEqual(2, count($response->json('data.items')));
     }
 }

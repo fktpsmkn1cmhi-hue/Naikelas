@@ -23,11 +23,14 @@ class StatsController extends Controller
             : 0;
 
         return response()->json([
-            'totalUsers' => $totalUsers,
-            'totalRuns' => $totalRuns,
-            'totalApprovals' => $totalApprovals,
-            'approvedCount' => $approvedCount,
-            'approvalRate' => $approvalRate,
+            'success' => true,
+            'data' => [
+                'totalUsers' => $totalUsers,
+                'totalRuns' => $totalRuns,
+                'totalApprovals' => $totalApprovals,
+                'approvedCount' => $approvedCount,
+                'approvalRate' => $approvalRate,
+            ],
         ]);
     }
 
@@ -52,6 +55,9 @@ class StatsController extends Controller
             ->latest('created_at')
             ->paginate($request->integer('per_page', 20));
 
-        return response()->json($logs);
+        return response()->json(array_merge(
+            ['success' => true],
+            $logs->toArray(),
+        ));
     }
 }

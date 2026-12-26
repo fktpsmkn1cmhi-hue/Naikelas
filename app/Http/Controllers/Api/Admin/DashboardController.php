@@ -25,11 +25,14 @@ class DashboardController extends Controller
         $totalQuotaUsed = (int) User::sum('ai_usage_count');
 
         return response()->json([
-            'totalUsers' => $totalUsers,
-            'activeUsers' => $activeUsers,
-            'totalRuns' => $totalRuns,
-            'approvalRate' => $approvalRate,
-            'totalQuotaUsed' => $totalQuotaUsed,
+            'success' => true,
+            'data' => [
+                'totalUsers' => $totalUsers,
+                'activeUsers' => $activeUsers,
+                'totalRuns' => $totalRuns,
+                'approvalRate' => $approvalRate,
+                'totalQuotaUsed' => $totalQuotaUsed,
+            ],
         ]);
     }
 }

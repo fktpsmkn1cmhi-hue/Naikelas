@@ -19,7 +19,10 @@ class UserController extends Controller
             ->latest()
             ->paginate($request->integer('per_page', 15));
 
-        return response()->json($users);
+        return response()->json(array_merge(
+            ['success' => true],
+            $users->toArray(),
+        ));
     }
 
     public function update(Request $request, User $user): JsonResponse
@@ -30,7 +33,11 @@ class UserController extends Controller
 
         $user->update($validated);
 
-        return response()->json($user->fresh());
+        return response()->json([
+            'success' => true,
+            'data' => $user->fresh(),
+            'message' => 'User berhasil diperbarui.',
+        ]);
     }
 
     public function updateQuota(Request $request, User $user): JsonResponse
@@ -41,6 +48,10 @@ class UserController extends Controller
 
         $user->update($validated);
 
-        return response()->json($user->fresh());
+        return response()->json([
+            'success' => true,
+            'data' => $user->fresh(),
+            'message' => 'Kuota AI berhasil diperbarui.',
+        ]);
     }
 }

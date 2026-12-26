@@ -14,11 +14,15 @@ class MaterialController extends Controller
     {
         if ($roadmap->user_id !== $request->user()->id) {
             return response()->json([
+                'success' => false,
                 'message' => 'Akses ditolak.',
                 'code' => 'FORBIDDEN',
             ], 403);
         }
 
-        return response()->json($generator->forRoadmap($roadmap));
+        return response()->json([
+            'success' => true,
+            'data' => $generator->forRoadmap($roadmap),
+        ]);
     }
 }

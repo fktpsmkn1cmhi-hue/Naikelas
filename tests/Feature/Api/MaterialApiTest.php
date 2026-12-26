@@ -72,9 +72,10 @@ class MaterialApiTest extends TestCase
         $response = $this->actingAs($this->user, 'sanctum')
             ->getJson("/api/roadmaps/{$this->roadmap->id}/materials");
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertJson(['success' => true]);
 
-        $data = $response->json();
+        $data = $response->json('data');
         $this->assertCount(2, $data);
         $this->assertSame('Fondasi Web', $data[0]['levelTitle']);
         $this->assertSame(1, $data[0]['levelNumber']);
@@ -88,7 +89,8 @@ class MaterialApiTest extends TestCase
 
         $this->actingAs($other, 'sanctum')
             ->getJson("/api/roadmaps/{$this->roadmap->id}/materials")
-            ->assertForbidden();
+            ->assertForbidden()
+            ->assertJson(['success' => false]);
     }
 
     public function test_materials_items_have_expected_types(): void
@@ -96,7 +98,7 @@ class MaterialApiTest extends TestCase
         $response = $this->actingAs($this->user, 'sanctum')
             ->getJson("/api/roadmaps/{$this->roadmap->id}/materials");
 
-        $items = $response->json('0.items');
+        $items = $response->json('data.0.items');
         $types = array_column($items, 'type');
         $this->assertSame(['article', 'video', 'exercise', 'quiz'], $types);
     }
@@ -106,7 +108,7 @@ class MaterialApiTest extends TestCase
         $response = $this->actingAs($this->user, 'sanctum')
             ->getJson("/api/roadmaps/{$this->roadmap->id}/materials");
 
-        $this->assertSame('Mulai dari dasar HTML & CSS.', $response->json('0.kokoReason'));
+        $this->assertSame('Mulai dari dasar HTML & CSS.', $response->json('data.0.kokoReason'));
     }
 
     public function test_nonexistent_roadmap_returns_404(): void

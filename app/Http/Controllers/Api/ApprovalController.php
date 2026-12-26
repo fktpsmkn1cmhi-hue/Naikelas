@@ -25,14 +25,20 @@ class ApprovalController extends Controller
                 $request->validated('decision'),
             );
 
-            return response()->json($result);
+            return response()->json([
+                'success' => true,
+                'data' => $result,
+                'message' => 'Keputusan berhasil disimpan.',
+            ]);
         } catch (AccessDeniedHttpException $e) {
             return response()->json([
+                'success' => false,
                 'message' => $e->getMessage(),
                 'code' => 'FORBIDDEN',
             ], 403);
         } catch (ConflictHttpException $e) {
             return response()->json([
+                'success' => false,
                 'message' => $e->getMessage(),
                 'code' => 'ALREADY_DECIDED',
             ], 409);

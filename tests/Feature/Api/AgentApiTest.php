@@ -57,8 +57,9 @@ class AgentApiTest extends TestCase
             ]);
 
         $response->assertStatus(201)
-            ->assertJsonCount(4, 'steps')
-            ->assertJsonPath('status', 'running');
+            ->assertJson(['success' => true])
+            ->assertJsonCount(4, 'data.steps')
+            ->assertJsonPath('data.status', 'running');
     }
 
     public function test_create_run_validates_goal_text(): void
@@ -89,8 +90,9 @@ class AgentApiTest extends TestCase
             ->getJson("/api/agent/runs/{$run->id}");
 
         $response->assertOk()
-            ->assertJsonPath('id', $run->id)
-            ->assertJsonCount(4, 'steps');
+            ->assertJson(['success' => true])
+            ->assertJsonPath('data.id', $run->id)
+            ->assertJsonCount(4, 'data.steps');
     }
 
     public function test_show_run_forbidden_for_other_user(): void
@@ -100,7 +102,8 @@ class AgentApiTest extends TestCase
         $response = $this->actingAs($this->otherUser, 'sanctum')
             ->getJson("/api/agent/runs/{$run->id}");
 
-        $response->assertStatus(403);
+        $response->assertStatus(403)
+            ->assertJson(['success' => false]);
     }
 
     public function test_execute_step(): void
@@ -111,8 +114,9 @@ class AgentApiTest extends TestCase
             ->postJson("/api/agent/runs/{$run->id}/execute");
 
         $response->assertOk()
-            ->assertJsonPath('status', 'completed')
-            ->assertJsonPath('tool_name', 'step-profile');
+            ->assertJson(['success' => true])
+            ->assertJsonPath('data.status', 'completed')
+            ->assertJsonPath('data.tool_name', 'step-profile');
     }
 
     public function test_execute_all_four_steps(): void
@@ -124,7 +128,8 @@ class AgentApiTest extends TestCase
                 ->postJson("/api/agent/runs/{$run->id}/execute");
 
             $response->assertOk()
-                ->assertJsonPath('status', 'completed');
+                ->assertJson(['success' => true])
+                ->assertJsonPath('data.status', 'completed');
         }
 
         $run->refresh();
@@ -144,7 +149,8 @@ class AgentApiTest extends TestCase
         $response = $this->actingAs($this->user, 'sanctum')
             ->postJson("/api/agent/runs/{$run->id}/execute");
 
-        $response->assertStatus(409);
+        $response->assertStatus(409)
+            ->assertJson(['success' => false]);
     }
 
     public function test_retry_step_on_failed(): void
@@ -158,7 +164,8 @@ class AgentApiTest extends TestCase
             ->postJson("/api/agent/runs/{$run->id}/steps/{$step->id}/retry");
 
         $response->assertOk()
-            ->assertJsonPath('status', 'completed');
+            ->assertJson(['success' => true])
+            ->assertJsonPath('data.status', 'completed');
     }
 
     public function test_retry_step_returns_409_if_not_failed(): void
@@ -169,7 +176,8 @@ class AgentApiTest extends TestCase
         $response = $this->actingAs($this->user, 'sanctum')
             ->postJson("/api/agent/runs/{$run->id}/steps/{$step->id}/retry");
 
-        $response->assertStatus(409);
+        $response->assertStatus(409)
+            ->assertJson(['success' => false]);
     }
 
     public function test_approve_decision(): void
@@ -189,7 +197,8 @@ class AgentApiTest extends TestCase
             ]);
 
         $response->assertOk()
-            ->assertJsonPath('decision', 'approved');
+            ->assertJson(['success' => true])
+            ->assertJsonPath('data.decision', 'approved');
 
         $this->assertDatabaseHas('roadmaps', [
             'user_id' => $this->user->id,
@@ -214,7 +223,8 @@ class AgentApiTest extends TestCase
             ]);
 
         $response->assertOk()
-            ->assertJsonPath('decision', 'rejected');
+            ->assertJson(['success' => true])
+            ->assertJsonPath('data.decision', 'rejected');
 
         $this->assertDatabaseMissing('roadmaps', [
             'user_id' => $this->user->id,
@@ -237,7 +247,8 @@ class AgentApiTest extends TestCase
                 'decision' => 'approved',
             ]);
 
-        $response->assertStatus(403);
+        $response->assertStatus(403)
+            ->assertJson(['success' => false]);
     }
 
     public function test_approval_cannot_decide_twice(): void
@@ -261,7 +272,8 @@ class AgentApiTest extends TestCase
                 'decision' => 'rejected',
             ]);
 
-        $response->assertStatus(409);
+        $response->assertStatus(409)
+            ->assertJson(['success' => false]);
     }
 
     public function test_survey_store(): void
@@ -279,7 +291,8 @@ class AgentApiTest extends TestCase
             ]);
 
         $response->assertStatus(201)
-            ->assertJsonPath('user_id', $this->user->id);
+            ->assertJson(['success' => true])
+            ->assertJsonPath('data.user_id', $this->user->id);
     }
 
     public function test_survey_latest(): void
@@ -288,7 +301,8 @@ class AgentApiTest extends TestCase
             ->getJson('/api/surveys/latest');
 
         $response->assertOk()
-            ->assertJsonPath('user_id', $this->user->id);
+            ->assertJson(['success' => true])
+            ->assertJsonPath('data.user_id', $this->user->id);
     }
 
     public function test_survey_latest_returns_404_when_none(): void
@@ -296,7 +310,8 @@ class AgentApiTest extends TestCase
         $response = $this->actingAs($this->otherUser, 'sanctum')
             ->getJson('/api/surveys/latest');
 
-        $response->assertStatus(404);
+        $response->assertStatus(404)
+            ->assertJson(['success' => false]);
     }
 
     public function test_roadmap_active_returns_404_when_none(): void
@@ -304,7 +319,8 @@ class AgentApiTest extends TestCase
         $response = $this->actingAs($this->user, 'sanctum')
             ->getJson('/api/roadmaps/active');
 
-        $response->assertStatus(404);
+        $response->assertStatus(404)
+            ->assertJson(['success' => false]);
     }
 
     public function test_roadmap_active_returns_approved_roadmap(): void
@@ -326,8 +342,9 @@ class AgentApiTest extends TestCase
             ->getJson('/api/roadmaps/active');
 
         $response->assertOk()
-            ->assertJsonPath('approved', true)
-            ->assertJsonCount(5, 'levels');
+            ->assertJson(['success' => true])
+            ->assertJsonPath('data.approved', true)
+            ->assertJsonCount(5, 'data.levels');
     }
 
     private function createRun(): AgentRun
@@ -337,6 +354,6 @@ class AgentApiTest extends TestCase
                 'goalText' => 'Saya ingin jadi web developer',
             ]);
 
-        return AgentRun::find($response->json('id'));
+        return AgentRun::find($response->json('data.id'));
     }
 }

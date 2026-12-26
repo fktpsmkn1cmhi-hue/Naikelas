@@ -12,6 +12,7 @@ class EnsureUserIsAdmin
     {
         if (! $request->user()?->isAdmin()) {
             return response()->json([
+                'success' => false,
                 'message' => 'Akses ditolak. Hanya admin yang diizinkan.',
                 'code' => 'FORBIDDEN',
             ], 403);

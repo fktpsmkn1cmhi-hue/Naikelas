@@ -18,30 +18,47 @@ class AgentController extends Controller
 
     public function store(StartRunRequest $request): JsonResponse
     {
-        $run = $this->orchestrator->startRun(
-            $request->user(),
-            $request->validated('goalText'),
-        );
+        try {
+            $run = $this->orchestrator->startRun(
+                $request->user(),
+                $request->validated('goalText'),
+            );
 
-        return response()->json($run->load('steps'), 201);
+            return response()->json([
+                'success' => true,
+                'data' => $run->load('steps'),
+                'message' => 'Agent run berhasil dibuat.',
+            ], 201);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal membuat agent run.',
+                'code' => 'AGENT_ERROR',
+            ], 500);
+        }
     }
 
     public function show(Request $request, AgentRun $run): JsonResponse
     {
         if ($run->user_id !== $request->user()->id) {
             return response()->json([
+                'success' => false,
                 'message' => 'Akses ditolak.',
                 'code' => 'FORBIDDEN',
             ], 403);
         }
 
-        return response()->json($run->load(['steps', 'approvals']));
+        return response()->json([
+            'success' => true,
+            'data' => $run->load(['steps', 'approvals']),
+        ]);
     }
 
     public function execute(Request $request, AgentRun $run): JsonResponse
     {
         if ($run->user_id !== $request->user()->id) {
             return response()->json([
+                'success' => false,
                 'message' => 'Akses ditolak.',
                 'code' => 'FORBIDDEN',
             ], 403);
@@ -54,20 +71,33 @@ class AgentController extends Controller
 
         if (! $nextStep) {
             return response()->json([
+                'success' => false,
                 'message' => 'Tidak ada step yang bisa dijalankan.',
                 'code' => 'NO_PENDING_STEP',
             ], 409);
         }
 
-        $result = $this->orchestrator->executeStep($nextStep);
+        try {
+            $result = $this->orchestrator->executeStep($nextStep);
 
-        return response()->json($result);
+            return response()->json([
+                'success' => true,
+                'data' => $result,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menjalankan step.',
+                'code' => 'STEP_ERROR',
+            ], 500);
+        }
     }
 
     public function retry(Request $request, AgentRun $run, AgentStep $step): JsonResponse
     {
         if ($run->user_id !== $request->user()->id) {
             return response()->json([
+                'success' => false,
                 'message' => 'Akses ditolak.',
                 'code' => 'FORBIDDEN',
             ], 403);
@@ -75,6 +105,7 @@ class AgentController extends Controller
 
         if ($step->agent_run_id !== $run->id) {
             return response()->json([
+                'success' => false,
                 'message' => 'Step tidak ditemukan dalam run ini.',
                 'code' => 'NOT_FOUND',
             ], 404);
@@ -82,13 +113,25 @@ class AgentController extends Controller
 
         if ($step->status !== 'failed') {
             return response()->json([
+                'success' => false,
                 'message' => 'Hanya step berstatus failed yang bisa di-retry.',
                 'code' => 'INVALID_STATE',
             ], 409);
         }
 
-        $result = $this->orchestrator->retryStep($step);
+        try {
+            $result = $this->orchestrator->retryStep($step);
 
-        return response()->json($result);
+            return response()->json([
+                'success' => true,
+                'data' => $result,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal retry step.',
+                'code' => 'STEP_ERROR',
+            ], 500);
+        }
     }
 }

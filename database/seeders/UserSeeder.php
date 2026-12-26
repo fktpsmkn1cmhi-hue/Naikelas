@@ -9,12 +9,12 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        $adminPassword = env('SEED_ADMIN_PASSWORD');
+        $adminPassword = env('ADMIN_PASSWORD');
         $userPassword = env('SEED_USER_PASSWORD');
 
         if (app()->isProduction() && (! $adminPassword || ! $userPassword)) {
             throw new \RuntimeException(
-                'SEED_ADMIN_PASSWORD dan SEED_USER_PASSWORD harus diatur di .env untuk production. '
+                'ADMIN_PASSWORD dan SEED_USER_PASSWORD harus diatur di .env untuk production. '
                 .'Jangan gunakan password default.'
             );
         }
@@ -23,7 +23,7 @@ class UserSeeder extends Seeder
             'name' => 'Admin SDM',
             'email' => 'admin@sdmroadmap.test',
             'role' => 'admin',
-            'password' => $adminPassword ?: 'password',
+            'password' => $adminPassword ?: 'admin123',
             'email_verified_at' => now(),
         ]);
 

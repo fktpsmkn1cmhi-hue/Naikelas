@@ -22,7 +22,10 @@ class JobListingController extends Controller
             ->latest()
             ->paginate($request->integer('per_page', 15));
 
-        return response()->json($jobs);
+        return response()->json(array_merge(
+            ['success' => true],
+            $jobs->toArray(),
+        ));
     }
 
     public function store(Request $request): JsonResponse
@@ -40,7 +43,11 @@ class JobListingController extends Controller
 
         $job = JobListing::create($validated);
 
-        return response()->json($job, 201);
+        return response()->json([
+            'success' => true,
+            'data' => $job,
+            'message' => 'Lowongan berhasil dibuat.',
+        ], 201);
     }
 
     public function update(Request $request, JobListing $jobsListing): JsonResponse
@@ -58,13 +65,20 @@ class JobListingController extends Controller
 
         $jobsListing->update($validated);
 
-        return response()->json($jobsListing->fresh());
+        return response()->json([
+            'success' => true,
+            'data' => $jobsListing->fresh(),
+            'message' => 'Lowongan berhasil diperbarui.',
+        ]);
     }
 
     public function destroy(JobListing $jobsListing): JsonResponse
     {
         $jobsListing->delete();
 
-        return response()->json(['message' => 'Lowongan berhasil dihapus.']);
+        return response()->json([
+            'success' => true,
+            'message' => 'Lowongan berhasil dihapus.',
+        ]);
     }
 }

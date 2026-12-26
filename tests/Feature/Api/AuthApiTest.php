@@ -20,7 +20,8 @@ class AuthApiTest extends TestCase
         ]);
 
         $response->assertStatus(201)
-            ->assertJsonStructure(['user' => ['id', 'name', 'email'], 'token']);
+            ->assertJson(['success' => true])
+            ->assertJsonStructure(['success', 'data' => ['user' => ['id', 'name', 'email'], 'token']]);
 
         $this->assertDatabaseHas('users', ['email' => 'budi@test.test']);
     }
@@ -79,7 +80,8 @@ class AuthApiTest extends TestCase
         ]);
 
         $response->assertOk()
-            ->assertJsonStructure(['user', 'token']);
+            ->assertJson(['success' => true])
+            ->assertJsonStructure(['success', 'data' => ['user', 'token']]);
     }
 
     public function test_login_fails_with_wrong_password(): void
@@ -96,7 +98,7 @@ class AuthApiTest extends TestCase
         ]);
 
         $response->assertStatus(401)
-            ->assertJson(['code' => 'INVALID_CREDENTIALS']);
+            ->assertJson(['success' => false, 'code' => 'INVALID_CREDENTIALS']);
     }
 
     public function test_me_returns_authenticated_user(): void
@@ -111,7 +113,7 @@ class AuthApiTest extends TestCase
             ->getJson('/api/me');
 
         $response->assertOk()
-            ->assertJson(['email' => 'budi@test.test']);
+            ->assertJson(['success' => true, 'data' => ['email' => 'budi@test.test']]);
     }
 
     public function test_me_requires_auth(): void
@@ -134,7 +136,8 @@ class AuthApiTest extends TestCase
         $response = $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson('/api/logout');
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertJson(['success' => true]);
 
         $this->assertDatabaseMissing('personal_access_tokens', [
             'tokenable_id' => $user->id,

@@ -16,6 +16,9 @@ class RoadmapLevel extends Model
         'status',
         'description',
         'koko_reason',
+        'is_completed',
+        'completed_at',
+        'score',
     ];
 
     protected function casts(): array
@@ -24,6 +27,9 @@ class RoadmapLevel extends Model
             'level' => 'integer',
             'target_skills' => 'array',
             'weeks' => 'integer',
+            'is_completed' => 'boolean',
+            'completed_at' => 'datetime',
+            'score' => 'integer',
         ];
     }
 
