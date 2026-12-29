@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useApp } from "../context/AppContext";
+import { consumeSessionExpiredMessage } from "../services/apiClient";
 import PublicHeader from "../components/PublicHeader";
 import PixelWindow from "../components/PixelWindow";
 import Button from "../components/Button";
@@ -18,6 +19,14 @@ export default function LoginPage() {
     const [password, setPassword] = useState("");
     const [loading, setLoading] = useState(false);
     const [formError, setFormError] = useState("");
+    const [sessionMsg] = useState(() => {
+        const stored = consumeSessionExpiredMessage();
+        if (stored) return stored;
+        const reason = new URLSearchParams(window.location.search).get("reason");
+        return reason === "session_expired"
+            ? "Sesi login kamu sudah habis. Silakan masuk kembali untuk melanjutkan."
+            : "";
+    });
 
     const googleError = new URLSearchParams(window.location.search).get("error");
     const googlePesan =
@@ -26,7 +35,7 @@ export default function LoginPage() {
             : googleError === "google_email"
               ? "Email Google kamu belum terverifikasi."
               : "";
-    const error = formError || googlePesan;
+    const error = formError || googlePesan || sessionMsg;
 
     const handleSubmit = async (e) => {
         e.preventDefault();

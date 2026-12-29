@@ -1,4 +1,4 @@
-import PixelCard from './PixelCard';
+import PixelCard from "./PixelCard";
 
 /**
  * Re-export tunggal ke PixelCard agar seluruh kartu di semua halaman

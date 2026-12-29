@@ -6,7 +6,7 @@
 
 Tingkat pengangguran lulusan SMK di Indonesia masih menjadi masalah serius. Banyak lulusan yang memiliki potensi namun tidak tahu harus mulai belajar dari mana, skill apa yang dibutuhkan industri, dan bagaimana mempersiapkan diri memasuki dunia kerja. Kesenjangan antara kurikulum sekolah dan kebutuhan pasar kerja membuat proses transisi semakin sulit.
 
-**Koko** adalah AI agent yang menyusun roadmap belajar personal 5 level berdasarkan minat, kemampuan awal, dan target karier pengguna. Berbeda dari platform belajar biasa, Koko menggunakan pendekatan *Human-AI Collaboration* — setiap rekomendasi AI harus disetujui pengguna sebelum disimpan, sehingga roadmap benar-benar sesuai kebutuhan dan keinginan mereka.
+**Koko** adalah AI agent yang menyusun roadmap belajar personal 5 level berdasarkan minat, kemampuan awal, dan target karier pengguna. Berbeda dari platform belajar biasa, Koko menggunakan pendekatan _Human-AI Collaboration_ — setiap rekomendasi AI harus disetujui pengguna sebelum disimpan, sehingga roadmap benar-benar sesuai kebutuhan dan keinginan mereka.
 
 Aplikasi ini menyasar 4 track karier utama: **Web & Aplikasi Digital**, **Administrasi Kantor & Data**, **Desain Grafis & Konten Sosial Media**, dan **Customer Service & Operasional Bisnis** — bidang yang paling banyak menyerap tenaga kerja lulusan SMK/SMA.
 
@@ -24,14 +24,14 @@ Aplikasi ini menyasar 4 track karier utama: **Web & Aplikasi Digital**, **Admini
 
 ## Tech Stack
 
-| Layer | Teknologi |
-|-------|-----------|
-| Backend | Laravel 13 (PHP 8.4), Laravel Sanctum |
-| Frontend | React 19, Inertia.js, Tailwind CSS, Vite |
-| AI | Google Gemini API (Function Calling, multi-turn) |
-| Auth | Sanctum (API token), Fortify + Passkeys, Google OAuth (Socialite) |
-| Database | SQLite (dev), MySQL (prod) |
-| UI Protocol | A2UI v1.0 (Agent-to-User Interface) |
+| Layer       | Teknologi                                                         |
+| ----------- | ----------------------------------------------------------------- |
+| Backend     | Laravel 13 (PHP 8.4), Laravel Sanctum                             |
+| Frontend    | React 19, Inertia.js, Tailwind CSS, Vite                          |
+| AI          | Google Gemini API (Function Calling, multi-turn)                  |
+| Auth        | Sanctum (API token), Fortify + Passkeys, Google OAuth (Socialite) |
+| Database    | SQLite (dev), MySQL (prod)                                        |
+| UI Protocol | A2UI v1.0 (Agent-to-User Interface)                               |
 
 ## Arsitektur Agent
 
@@ -56,6 +56,7 @@ Aplikasi ini menyasar 4 track karier utama: **Web & Aplikasi Digital**, **Admini
 ```
 
 **Alur Kerja:**
+
 1. Pengguna mengisi survey latar belakang dan target karier
 2. Gemini API menganalisis profil, menghitung gap skill, dan menyusun roadmap 5 level
 3. Kartu persetujuan ditampilkan — pengguna memutuskan setuju atau minta revisi
@@ -65,74 +66,74 @@ Semua tool berdampak (`simpan_roadmap`, `buat_file_word`, `kirim_data_vendor`) *
 
 ## System Prerequisites
 
-| Prasyarat | Versi Minimum |
-|-----------|---------------|
-| PHP | 8.4 |
-| Composer | 2.x |
-| Node.js | 18+ |
-| npm | 9+ |
-| SQLite | 3.x (dev) / MySQL 8.x (prod) |
-| Git | 2.x |
+| Prasyarat | Versi Minimum                |
+| --------- | ---------------------------- |
+| PHP       | 8.4                          |
+| Composer  | 2.x                          |
+| Node.js   | 18+                          |
+| npm       | 9+                           |
+| SQLite    | 3.x (dev) / MySQL 8.x (prod) |
+| Git       | 2.x                          |
 
 ## Environment Variables
 
 Salin `.env.example` ke `.env`, lalu sesuaikan value-nya. Berikut daftar lengkap variable:
 
-| Variable | Keterangan | Wajib? |
-|----------|------------|--------|
-| **App** | | |
-| `APP_NAME` | Nama aplikasi | Tidak (default: Laravel) |
-| `APP_ENV` | Environment (`local` / `production`) | Tidak (default: local) |
-| `APP_KEY` | Di-generate otomatis via `php artisan key:generate` | Ya |
-| `APP_DEBUG` | Mode debug (`true` / `false`) | Tidak (default: true) |
-| `APP_URL` | URL aplikasi | Tidak (default: http://localhost:8000) |
-| `APP_LOCALE` | Bahasa default aplikasi | Tidak (default: en) |
-| `APP_FALLBACK_LOCALE` | Bahasa fallback | Tidak (default: en) |
-| `APP_FAKER_LOCALE` | Locale untuk Faker (data dummy) | Tidak (default: en_US) |
-| `APP_MAINTENANCE_DRIVER` | Driver mode maintenance | Tidak (default: file) |
-| `BCRYPT_ROUNDS` | Jumlah rounds hashing password | Tidak (default: 12) |
-| **Logging** | | |
-| `LOG_CHANNEL` | Channel logging | Tidak (default: stack) |
-| `LOG_STACK` | Stack channel | Tidak (default: single) |
-| `LOG_DEPRECATIONS_CHANNEL` | Channel untuk deprecation warnings | Tidak (default: null) |
-| `LOG_LEVEL` | Level minimum log | Tidak (default: debug) |
-| **Seeding** | | |
-| `ADMIN_PASSWORD` | Password akun admin saat seeding | Ya (seeding) |
-| `SEED_USER_PASSWORD` | Password akun demo user saat seeding | Ya (seeding) |
-| **Database** | | |
-| `DB_CONNECTION` | Driver database (`sqlite` / `mysql`) | Tidak (default: sqlite) |
-| `DB_HOST` | Host database (MySQL) | Tidak (default: 127.0.0.1) |
-| `DB_PORT` | Port database (MySQL) | Tidak (default: 3306) |
-| `DB_DATABASE` | Nama database (MySQL) | Tidak |
-| `DB_USERNAME` | Username database (MySQL) | Tidak |
-| `DB_PASSWORD` | Password database (MySQL) | Tidak |
-| **Session & Cache** | | |
-| `SESSION_DRIVER` | Driver session | Tidak (default: database) |
-| `SESSION_LIFETIME` | Masa berlaku session (menit) | Tidak (default: 120) |
-| `CACHE_STORE` | Driver cache | Tidak (default: database) |
-| `QUEUE_CONNECTION` | Driver queue | Tidak (default: database) |
-| **Mail** | | |
-| `MAIL_MAILER` | Driver mailer | Tidak (default: log) |
-| `MAIL_HOST` | SMTP host | Tidak |
-| `MAIL_PORT` | SMTP port | Tidak |
-| `MAIL_USERNAME` | SMTP username | Tidak |
-| `MAIL_PASSWORD` | SMTP password | Tidak |
-| `MAIL_FROM_ADDRESS` | Alamat pengirim email | Tidak |
-| `MAIL_FROM_NAME` | Nama pengirim email | Tidak |
-| **Google OAuth** | | |
-| `GOOGLE_CLIENT_ID` | OAuth client ID untuk login Google | Ya (login Google) |
-| `GOOGLE_CLIENT_SECRET` | OAuth client secret untuk login Google | Ya (login Google) |
-| `GOOGLE_REDIRECT_URI` | Callback URL Google OAuth | Tidak (default: http://localhost:8000/auth/google/callback) |
-| **AI Agent (Gemini)** | | |
-| `GEMINI_API_KEY` | API key Google Gemini (dari AI Studio) | Ya (fitur AI) |
-| `GEMINI_MODEL` | Model Gemini yang digunakan | Tidak (default: gemini-4-hydrogen) |
-| `GEMINI_MAX_TURNS` | Jumlah turn maksimal agent per run | Tidak (default: 6) |
-| `GEMINI_TIMEOUT` | Timeout request ke Gemini (detik) | Tidak (default: 30) |
-| `GEMINI_BASE_URL` | Base URL Gemini API | Tidak |
-| **CORS** | | |
-| `CORS_ALLOWED_ORIGINS` | Origins yang diizinkan (comma-separated) | Tidak (default: localhost:5173, localhost:3000) |
-| **Frontend** | | |
-| `VITE_APP_NAME` | Nama app untuk Vite (frontend) | Tidak |
+| Variable                   | Keterangan                                          | Wajib?                                                      |
+| -------------------------- | --------------------------------------------------- | ----------------------------------------------------------- |
+| **App**                    |                                                     |                                                             |
+| `APP_NAME`                 | Nama aplikasi                                       | Tidak (default: Laravel)                                    |
+| `APP_ENV`                  | Environment (`local` / `production`)                | Tidak (default: local)                                      |
+| `APP_KEY`                  | Di-generate otomatis via `php artisan key:generate` | Ya                                                          |
+| `APP_DEBUG`                | Mode debug (`true` / `false`)                       | Tidak (default: true)                                       |
+| `APP_URL`                  | URL aplikasi                                        | Tidak (default: http://localhost:8000)                      |
+| `APP_LOCALE`               | Bahasa default aplikasi                             | Tidak (default: en)                                         |
+| `APP_FALLBACK_LOCALE`      | Bahasa fallback                                     | Tidak (default: en)                                         |
+| `APP_FAKER_LOCALE`         | Locale untuk Faker (data dummy)                     | Tidak (default: en_US)                                      |
+| `APP_MAINTENANCE_DRIVER`   | Driver mode maintenance                             | Tidak (default: file)                                       |
+| `BCRYPT_ROUNDS`            | Jumlah rounds hashing password                      | Tidak (default: 12)                                         |
+| **Logging**                |                                                     |                                                             |
+| `LOG_CHANNEL`              | Channel logging                                     | Tidak (default: stack)                                      |
+| `LOG_STACK`                | Stack channel                                       | Tidak (default: single)                                     |
+| `LOG_DEPRECATIONS_CHANNEL` | Channel untuk deprecation warnings                  | Tidak (default: null)                                       |
+| `LOG_LEVEL`                | Level minimum log                                   | Tidak (default: debug)                                      |
+| **Seeding**                |                                                     |                                                             |
+| `ADMIN_PASSWORD`           | Password akun admin saat seeding                    | Ya (seeding)                                                |
+| `SEED_USER_PASSWORD`       | Password akun demo user saat seeding                | Ya (seeding)                                                |
+| **Database**               |                                                     |                                                             |
+| `DB_CONNECTION`            | Driver database (`sqlite` / `mysql`)                | Tidak (default: sqlite)                                     |
+| `DB_HOST`                  | Host database (MySQL)                               | Tidak (default: 127.0.0.1)                                  |
+| `DB_PORT`                  | Port database (MySQL)                               | Tidak (default: 3306)                                       |
+| `DB_DATABASE`              | Nama database (MySQL)                               | Tidak                                                       |
+| `DB_USERNAME`              | Username database (MySQL)                           | Tidak                                                       |
+| `DB_PASSWORD`              | Password database (MySQL)                           | Tidak                                                       |
+| **Session & Cache**        |                                                     |                                                             |
+| `SESSION_DRIVER`           | Driver session                                      | Tidak (default: database)                                   |
+| `SESSION_LIFETIME`         | Masa berlaku session (menit)                        | Tidak (default: 120)                                        |
+| `CACHE_STORE`              | Driver cache                                        | Tidak (default: database)                                   |
+| `QUEUE_CONNECTION`         | Driver queue                                        | Tidak (default: database)                                   |
+| **Mail**                   |                                                     |                                                             |
+| `MAIL_MAILER`              | Driver mailer                                       | Tidak (default: log)                                        |
+| `MAIL_HOST`                | SMTP host                                           | Tidak                                                       |
+| `MAIL_PORT`                | SMTP port                                           | Tidak                                                       |
+| `MAIL_USERNAME`            | SMTP username                                       | Tidak                                                       |
+| `MAIL_PASSWORD`            | SMTP password                                       | Tidak                                                       |
+| `MAIL_FROM_ADDRESS`        | Alamat pengirim email                               | Tidak                                                       |
+| `MAIL_FROM_NAME`           | Nama pengirim email                                 | Tidak                                                       |
+| **Google OAuth**           |                                                     |                                                             |
+| `GOOGLE_CLIENT_ID`         | OAuth client ID untuk login Google                  | Ya (login Google)                                           |
+| `GOOGLE_CLIENT_SECRET`     | OAuth client secret untuk login Google              | Ya (login Google)                                           |
+| `GOOGLE_REDIRECT_URI`      | Callback URL Google OAuth                           | Tidak (default: http://localhost:8000/auth/google/callback) |
+| **AI Agent (Gemini)**      |                                                     |                                                             |
+| `GEMINI_API_KEY`           | API key Google Gemini (dari AI Studio)              | Ya (fitur AI)                                               |
+| `GEMINI_MODEL`             | Model Gemini yang digunakan                         | Tidak (default: gemini-4-hydrogen)                          |
+| `GEMINI_MAX_TURNS`         | Jumlah turn maksimal agent per run                  | Tidak (default: 6)                                          |
+| `GEMINI_TIMEOUT`           | Timeout request ke Gemini (detik)                   | Tidak (default: 30)                                         |
+| `GEMINI_BASE_URL`          | Base URL Gemini API                                 | Tidak                                                       |
+| **CORS**                   |                                                     |                                                             |
+| `CORS_ALLOWED_ORIGINS`     | Origins yang diizinkan (comma-separated)            | Tidak (default: localhost:5173, localhost:3000)             |
+| **Frontend**               |                                                     |                                                             |
+| `VITE_APP_NAME`            | Nama app untuk Vite (frontend)                      | Tidak                                                       |
 
 > **Catatan:** Jangan commit file `.env` ke repository. File `.env.example` sudah disediakan sebagai template tanpa value rahasia.
 
@@ -174,12 +175,12 @@ php artisan serve    # Terminal 2 — Laravel server
 
 Akun demo tersedia setelah seeding (`php artisan migrate --seed`):
 
-| Email | Password | Role | Status |
-|-------|----------|------|--------|
-| `admin@sdmroadmap.test` | (dari `ADMIN_PASSWORD` di `.env`) | Admin | — |
-| `user1@test.com` | (dari `SEED_USER_PASSWORD` di `.env`) | User | Survey + roadmap lengkap |
-| `user2@test.com` | (dari `SEED_USER_PASSWORD` di `.env`) | User | Baru, belum survey |
-| `user3@test.com` | (dari `SEED_USER_PASSWORD` di `.env`) | User | Survey done, roadmap level 2 |
+| Email                   | Password                              | Role  | Status                       |
+| ----------------------- | ------------------------------------- | ----- | ---------------------------- |
+| `admin@sdmroadmap.test` | (dari `ADMIN_PASSWORD` di `.env`)     | Admin | —                            |
+| `user1@test.com`        | (dari `SEED_USER_PASSWORD` di `.env`) | User  | Survey + roadmap lengkap     |
+| `user2@test.com`        | (dari `SEED_USER_PASSWORD` di `.env`) | User  | Baru, belum survey           |
+| `user3@test.com`        | (dari `SEED_USER_PASSWORD` di `.env`) | User  | Survey done, roadmap level 2 |
 
 ## Testing
 

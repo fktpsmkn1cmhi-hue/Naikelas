@@ -23,7 +23,7 @@ class AgentController extends Controller
 
     /**
      * POST /api/sdm/agent/run
-     * Menjalankan siklus agen AI Koko untuk peran dan prompt tertentu.
+     * Menjalankan siklus agen AI Sky untuk peran dan prompt tertentu.
      */
     public function run(Request $request): JsonResponse
     {

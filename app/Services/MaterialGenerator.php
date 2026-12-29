@@ -27,7 +27,7 @@ class MaterialGenerator
                 'kokoReason' => $level->koko_reason,
                 'aiGuidance' => $idx === 0
                     ? 'Mulai dari Tugas Hari Ini (1 artikel + 1 latihan, ±15 menit) agar langsung terasa kemajuannya. Simpan catatan latihanmu untuk bahan portofolio nanti.'
-                    : "Di Level {$level->level}, fokuskan praktik pada \"{$skill0}\". Jangan lupa simpan ringkasan latihanmu agar Koko bisa membantumu merangkum portofolio.",
+                    : "Di Level {$level->level}, fokuskan praktik pada \"{$skill0}\". Jangan lupa simpan ringkasan latihanmu agar Sky bisa membantumu merangkum portofolio.",
                 'items' => [
                     [
                         'id' => "{$lvlId}-art",

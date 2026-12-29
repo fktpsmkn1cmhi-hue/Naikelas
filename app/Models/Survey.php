@@ -11,6 +11,7 @@ class Survey extends Model
     protected $fillable = [
         'user_id',
         'answers',
+        'analysis',
         'completed_at',
     ];
 
@@ -18,6 +19,7 @@ class Survey extends Model
     {
         return [
             'answers' => 'array',
+            'analysis' => 'array',
             'completed_at' => 'datetime',
         ];
     }

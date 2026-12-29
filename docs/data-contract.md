@@ -33,33 +33,34 @@ ID pertanyaan tetap: `background`, `major`, `interest`, `skills`, `careerGoal`, 
 ```jsonc
 // POST /api/surveys
 {
-  "answers": {
-    "background": "Siswa SMK",
-    "major": "RPL",
-    "interest": "Web & Aplikasi Digital",
-    "skills": ["Dasar HTML & CSS", "Microsoft Office / Google Docs"],
-    "careerGoal": "Junior Web Developer",
-    "weeklyHours": "6–10 jam / minggu (Seimbang)"
-  }
+    "answers": {
+        "background": "Siswa SMK",
+        "major": "RPL",
+        "interest": "Web & Aplikasi Digital",
+        "skills": ["Dasar HTML & CSS", "Microsoft Office / Google Docs"],
+        "careerGoal": "Junior Web Developer",
+        "weeklyHours": "6–10 jam / minggu (Seimbang)",
+    },
 }
 ```
 
 **Tabel `surveys`**
 
-| Kolom         | Tipe                        | Keterangan                          |
-|---------------|-----------------------------|-------------------------------------|
-| id            | bigint unsigned PK          | auto increment                      |
-| user_id       | FK → users.id               | peserta yang mengisi                |
-| answers       | json                        | objek jawaban lengkap               |
-| completed_at  | timestamp, nullable         | null = belum selesai                |
-| created_at    | timestamp                   |                                     |
-| updated_at    | timestamp                   |                                     |
+| Kolom        | Tipe                | Keterangan            |
+| ------------ | ------------------- | --------------------- |
+| id           | bigint unsigned PK  | auto increment        |
+| user_id      | FK → users.id       | peserta yang mengisi  |
+| answers      | json                | objek jawaban lengkap |
+| completed_at | timestamp, nullable | null = belum selesai  |
+| created_at   | timestamp           |                       |
+| updated_at   | timestamp           |                       |
 
 ---
 
 ## 2. Analisis Survei (Tool 1)
 
 Fungsi murni (tanpa AI) yang membaca jawaban survei dan menghasilkan:
+
 - `trackName` — bidang karier yang disarankan
 - `targetRole` — nama posisi target yang ringkas
 - `weeklyHours` — ritme belajar
@@ -69,12 +70,12 @@ Fungsi murni (tanpa AI) yang membaca jawaban survei dan menghasilkan:
 
 Aturan keyword → track (dari `inferTrackFromGoal`):
 
-| Keyword mengandung                                        | Track                                    |
-|-----------------------------------------------------------|------------------------------------------|
-| admin, excel, data, kantor                                | Administrasi Kantor & Data               |
-| desain, design, konten, sosial, figma                     | Desain Grafis & Konten Sosial Media      |
-| customer, cs, layanan, operasional                        | Customer Service & Operasional Bisnis    |
-| _(default)_                                               | Web & Aplikasi Digital                   |
+| Keyword mengandung                    | Track                                 |
+| ------------------------------------- | ------------------------------------- |
+| admin, excel, data, kantor            | Administrasi Kantor & Data            |
+| desain, design, konten, sosial, figma | Desain Grafis & Konten Sosial Media   |
+| customer, cs, layanan, operasional    | Customer Service & Operasional Bisnis |
+| _(default)_                           | Web & Aplikasi Digital                |
 
 Jika survei punya field `interest`, gunakan langsung. Keyword hanya fallback
 jika field kosong atau dipakai agen Koko dari `goalText`.
@@ -83,20 +84,20 @@ jika field kosong atau dipakai agen Koko dari `goalText`.
 
 Aturan (dari `extractCleanTargetRole`):
 
-| Track                                   | Default Role                          | Variasi                               |
-|-----------------------------------------|---------------------------------------|---------------------------------------|
-| Desain Grafis & Konten Sosial Media     | Desainer Konten Media Sosial          | + (Remote) jika keyword remote/wfh    |
-| Administrasi Kantor & Data              | Staff Administrasi Kantor             | Staff Administrasi & Excel jika excel/data |
-| Customer Service & Operasional Bisnis   | Customer Support & Operasional        | + (Remote)                            |
-| Web & Aplikasi Digital                  | Junior Web Developer                  | Junior Front-End Developer jika "front" |
+| Track                                 | Default Role                   | Variasi                                    |
+| ------------------------------------- | ------------------------------ | ------------------------------------------ |
+| Desain Grafis & Konten Sosial Media   | Desainer Konten Media Sosial   | + (Remote) jika keyword remote/wfh         |
+| Administrasi Kantor & Data            | Staff Administrasi Kantor      | Staff Administrasi & Excel jika excel/data |
+| Customer Service & Operasional Bisnis | Customer Support & Operasional | + (Remote)                                 |
+| Web & Aplikasi Digital                | Junior Web Developer           | Junior Front-End Developer jika "front"    |
 
 ### 2.3 Inferensi Jam Belajar
 
-| Keyword mengandung              | Hasil                              |
-|---------------------------------|------------------------------------|
-| 1 bulan, 2 bulan, cepat         | 11–15 jam / minggu (Fokus)         |
-| santai, 6 bulan                  | 3–5 jam / minggu (Santai)          |
-| _(default)_                      | 6–10 jam / minggu (Seimbang)       |
+| Keyword mengandung      | Hasil                        |
+| ----------------------- | ---------------------------- |
+| 1 bulan, 2 bulan, cepat | 11–15 jam / minggu (Fokus)   |
+| santai, 6 bulan         | 3–5 jam / minggu (Santai)    |
+| _(default)_             | 6–10 jam / minggu (Seimbang) |
 
 ### 2.4 Output Analisis Survei
 
@@ -127,19 +128,20 @@ roadmap 5 level.
 ### 3.1 Konfigurasi Track (statis)
 
 Empat track, masing-masing berisi:
+
 - `targetRole` — default role
 - `requiredSkills` — 5 skill utama
 - `levels` — array 5 level, masing-masing:
 
 ```jsonc
 {
-  "id": "lvl-1",
-  "level": 1,
-  "title": "Fondasi Struktur Web & Etika Kerja Digital",
-  "targetSkills": ["HTML5 Semantik", "Struktur Dokumen", "Etika Kerja Tim"],
-  "baseWeeks": 2,
-  "description": "...",
-  "kokoReason": "..."
+    "id": "lvl-1",
+    "level": 1,
+    "title": "Fondasi Struktur Web & Etika Kerja Digital",
+    "targetSkills": ["HTML5 Semantik", "Struktur Dokumen", "Etika Kerja Tim"],
+    "baseWeeks": 2,
+    "description": "...",
+    "kokoReason": "...",
 }
 ```
 
@@ -183,39 +185,39 @@ Empat track, masing-masing berisi:
 
 **Tabel `roadmaps`**
 
-| Kolom                  | Tipe                  | Keterangan                                |
-|------------------------|-----------------------|-------------------------------------------|
-| id                     | bigint unsigned PK    |                                           |
-| user_id                | FK → users.id         |                                           |
-| survey_id              | FK → surveys.id       |                                           |
-| version                | integer unsigned      | mulai dari 1, naik per revisi             |
-| track_name             | string                | nama track                                |
-| career_goal            | string                | posisi target                             |
-| weekly_hours           | string                | label ritme belajar                       |
-| weekly_target_sessions | integer unsigned      | 2–5                                       |
-| total_weeks            | integer unsigned      | total estimasi minggu                     |
-| revision_note          | text, nullable        | catatan revisi dari peserta               |
-| approved               | boolean, default false|                                           |
-| summary                | text                  | ringkasan roadmap                         |
-| target_job_match       | json                  | objek targetJobMatch                      |
-| created_at             | timestamp             |                                           |
-| updated_at             | timestamp             |                                           |
+| Kolom                  | Tipe                   | Keterangan                    |
+| ---------------------- | ---------------------- | ----------------------------- |
+| id                     | bigint unsigned PK     |                               |
+| user_id                | FK → users.id          |                               |
+| survey_id              | FK → surveys.id        |                               |
+| version                | integer unsigned       | mulai dari 1, naik per revisi |
+| track_name             | string                 | nama track                    |
+| career_goal            | string                 | posisi target                 |
+| weekly_hours           | string                 | label ritme belajar           |
+| weekly_target_sessions | integer unsigned       | 2–5                           |
+| total_weeks            | integer unsigned       | total estimasi minggu         |
+| revision_note          | text, nullable         | catatan revisi dari peserta   |
+| approved               | boolean, default false |                               |
+| summary                | text                   | ringkasan roadmap             |
+| target_job_match       | json                   | objek targetJobMatch          |
+| created_at             | timestamp              |                               |
+| updated_at             | timestamp              |                               |
 
 **Tabel `roadmap_levels`**
 
-| Kolom          | Tipe                  | Keterangan                                 |
-|----------------|-----------------------|--------------------------------------------|
-| id             | bigint unsigned PK    |                                            |
-| roadmap_id     | FK → roadmaps.id      |                                            |
-| level          | tinyint unsigned      | 1–5                                        |
-| title          | string                |                                            |
-| target_skills  | json                  | array string                               |
-| weeks          | integer unsigned      | durasi estimasi                            |
-| status         | string, default locked| "in_progress", "locked", "completed"       |
-| description    | text                  |                                            |
-| koko_reason    | text                  |                                            |
-| created_at     | timestamp             |                                            |
-| updated_at     | timestamp             |                                            |
+| Kolom         | Tipe                   | Keterangan                           |
+| ------------- | ---------------------- | ------------------------------------ |
+| id            | bigint unsigned PK     |                                      |
+| roadmap_id    | FK → roadmaps.id       |                                      |
+| level         | tinyint unsigned       | 1–5                                  |
+| title         | string                 |                                      |
+| target_skills | json                   | array string                         |
+| weeks         | integer unsigned       | durasi estimasi                      |
+| status        | string, default locked | "in_progress", "locked", "completed" |
+| description   | text                   |                                      |
+| koko_reason   | text                   |                                      |
+| created_at    | timestamp              |                                      |
+| updated_at    | timestamp              |                                      |
 
 ---
 
@@ -226,29 +228,29 @@ satu `agent_run` dicatat dengan beberapa `agent_steps`.
 
 **Tabel `agent_runs`**
 
-| Kolom        | Tipe                  | Keterangan                                  |
-|--------------|-----------------------|---------------------------------------------|
-| id           | bigint unsigned PK    |                                             |
-| user_id      | FK → users.id         |                                             |
-| goal_text    | text                  | tujuan yang diketik peserta                 |
-| target_role  | string, nullable      | posisi target hasil inferensi               |
-| track_name   | string, nullable      | track hasil inferensi                       |
-| status       | string, default pending| "pending", "running", "completed", "failed"|
-| created_at   | timestamp             |                                             |
-| updated_at   | timestamp             |                                             |
+| Kolom       | Tipe                    | Keterangan                                  |
+| ----------- | ----------------------- | ------------------------------------------- |
+| id          | bigint unsigned PK      |                                             |
+| user_id     | FK → users.id           |                                             |
+| goal_text   | text                    | tujuan yang diketik peserta                 |
+| target_role | string, nullable        | posisi target hasil inferensi               |
+| track_name  | string, nullable        | track hasil inferensi                       |
+| status      | string, default pending | "pending", "running", "completed", "failed" |
+| created_at  | timestamp               |                                             |
+| updated_at  | timestamp               |                                             |
 
 **Tabel `agent_steps`**
 
-| Kolom        | Tipe                  | Keterangan                                  |
-|--------------|-----------------------|---------------------------------------------|
-| id           | bigint unsigned PK    |                                             |
-| agent_run_id | FK → agent_runs.id    |                                             |
-| order        | tinyint unsigned      | urutan langkah (1–4)                        |
-| title        | string                | judul langkah                               |
-| status       | string, default waiting| "waiting", "running", "completed", "failed"|
-| summary      | text, nullable        | ringkasan hasil langkah                     |
-| created_at   | timestamp             |                                             |
-| updated_at   | timestamp             |                                             |
+| Kolom        | Tipe                    | Keterangan                                  |
+| ------------ | ----------------------- | ------------------------------------------- |
+| id           | bigint unsigned PK      |                                             |
+| agent_run_id | FK → agent_runs.id      |                                             |
+| order        | tinyint unsigned        | urutan langkah (1–4)                        |
+| title        | string                  | judul langkah                               |
+| status       | string, default waiting | "waiting", "running", "completed", "failed" |
+| summary      | text, nullable          | ringkasan hasil langkah                     |
+| created_at   | timestamp               |                                             |
+| updated_at   | timestamp               |                                             |
 
 ---
 
@@ -258,18 +260,18 @@ Permintaan persetujuan dari agen ke peserta (misal: simpan roadmap).
 
 **Tabel `approvals`**
 
-| Kolom              | Tipe                  | Keterangan                              |
-|--------------------|-----------------------|-----------------------------------------|
-| id                 | bigint unsigned PK    |                                         |
-| agent_run_id       | FK → agent_runs.id    |                                         |
-| user_id            | FK → users.id         |                                         |
-| action_type        | string                | "save_roadmap", "save_portfolio", dll   |
-| title              | string                | judul persetujuan                       |
-| payload            | json                  | data lengkap (what, reason, impact, dll)|
-| decision           | string, nullable      | "approved", "rejected", null = pending  |
-| decided_at         | timestamp, nullable   |                                         |
-| created_at         | timestamp             |                                         |
-| updated_at         | timestamp             |                                         |
+| Kolom        | Tipe                | Keterangan                               |
+| ------------ | ------------------- | ---------------------------------------- |
+| id           | bigint unsigned PK  |                                          |
+| agent_run_id | FK → agent_runs.id  |                                          |
+| user_id      | FK → users.id       |                                          |
+| action_type  | string              | "save_roadmap", "save_portfolio", dll    |
+| title        | string              | judul persetujuan                        |
+| payload      | json                | data lengkap (what, reason, impact, dll) |
+| decision     | string, nullable    | "approved", "rejected", null = pending   |
+| decided_at   | timestamp, nullable |                                          |
+| created_at   | timestamp           |                                          |
+| updated_at   | timestamp           |                                          |
 
 ### 5.1 Struktur `payload`
 
@@ -298,15 +300,15 @@ Catatan aktivitas penting untuk audit trail.
 
 **Tabel `activity_logs`**
 
-| Kolom        | Tipe                  | Keterangan                                  |
-|--------------|-----------------------|---------------------------------------------|
-| id           | bigint unsigned PK    |                                             |
-| user_id      | FK → users.id         |                                             |
-| action       | string                | "survey_completed", "roadmap_created", "roadmap_approved", "step_completed", dll |
-| subject_type | string, nullable      | morph type (App\Models\Roadmap, dll)        |
-| subject_id   | bigint unsigned, nullable | morph id                                |
-| meta         | json, nullable        | data tambahan bebas                         |
-| created_at   | timestamp             |                                             |
+| Kolom        | Tipe                      | Keterangan                                                                       |
+| ------------ | ------------------------- | -------------------------------------------------------------------------------- |
+| id           | bigint unsigned PK        |                                                                                  |
+| user_id      | FK → users.id             |                                                                                  |
+| action       | string                    | "survey_completed", "roadmap_created", "roadmap_approved", "step_completed", dll |
+| subject_type | string, nullable          | morph type (App\Models\Roadmap, dll)                                             |
+| subject_id   | bigint unsigned, nullable | morph id                                                                         |
+| meta         | json, nullable            | data tambahan bebas                                                              |
+| created_at   | timestamp                 |                                                                                  |
 
 Kolom `updated_at` tidak diperlukan (log bersifat append-only).
 

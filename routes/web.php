@@ -21,7 +21,7 @@ Route::post('/auth/register', [AuthSessionController::class, 'register']);
 
 // Dibaca React untuk tahu siapa yang sedang login
 Route::get('/auth/me', fn (Request $request) => response()->json([
-    'user' => $request->user()?->only(['id', 'name', 'email', 'avatar']),
+    'user' => $request->user()?->only(['id', 'name', 'email', 'avatar', 'role']),
 ]));
 
 Route::get('/auth/csrf', fn () => response()->json(['token' => csrf_token()]));

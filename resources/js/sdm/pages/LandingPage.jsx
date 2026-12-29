@@ -111,7 +111,7 @@ const TRACK_PREVIEWS = {
 const LANDING_INTRO_STEPS = [
     {
         mood: "greeting",
-        heading: "Halo, aku Koko dari Naikelas",
+        heading: "Halo, aku Sky dari Naikelas",
         text: "Selamat datang di meja kerja karier digital. Naikelas membantu siswa SMK/SMA, fresh graduate, dan pencari kerja menyiapkan kompetensi yang benar-benar dibutuhkan dunia kerja.",
     },
     {
@@ -227,7 +227,7 @@ export default function LandingPage() {
                                     className="text-xs sm:text-sm font-semibold underline cursor-pointer bg-transparent border-0 p-0"
                                     style={{ color: "var(--cobalt-ink)" }}
                                 >
-                                    Lihat penjelasan Koko lagi
+                                    Lihat penjelasan Sky lagi
                                 </button>
                             </div>
                         </div>
@@ -253,7 +253,7 @@ export default function LandingPage() {
                                         className="font-pixel text-2xl leading-tight"
                                         style={{ color: "var(--stapler-ink)" }}
                                     >
-                                        Koko AI, asisten karier kantor
+                                        Sky, asisten karier kantor
                                     </div>
                                     <p
                                         className="text-sm m-0"

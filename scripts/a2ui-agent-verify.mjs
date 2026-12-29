@@ -1,7 +1,7 @@
-import { execFileSync } from 'node:child_process';
-import { validatePayload } from '@a2ui/agent';
-import { MessageProcessor } from '@a2ui/web_core';
-import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1';
+import { execFileSync } from "node:child_process";
+import { validatePayload } from "@a2ui/agent";
+import { MessageProcessor } from "@a2ui/web_core";
+import { basicCatalog } from "@a2ui/web_core/catalogs/basic/v1";
 
 const phpCode = `
 require 'vendor/autoload.php';
@@ -18,28 +18,28 @@ echo json_encode([
 ]);
 `;
 
-const raw = execFileSync('php', ['-r', phpCode], { encoding: 'utf8' });
+const raw = execFileSync("php", ["-r", phpCode], { encoding: "utf8" });
 const payloads = JSON.parse(raw);
 
 let hasFailure = false;
 const processor = new MessageProcessor([basicCatalog]);
 
 for (const [name, messages] of Object.entries(payloads)) {
-  try {
-    validatePayload([basicCatalog], messages);
-    const errors = processor.processMessagesWithErrors(messages);
-    if (errors.length > 0) {
-      hasFailure = true;
-      console.error(`[FAIL] ${name}: MessageProcessor errors:`, errors);
-    } else {
-      console.log(`[OK] ${name}: ${messages.length} pesan valid (A2UI v1.0)`);
+    try {
+        validatePayload([basicCatalog], messages);
+        const errors = processor.processMessagesWithErrors(messages);
+        if (errors.length > 0) {
+            hasFailure = true;
+            console.error(`[FAIL] ${name}: MessageProcessor errors:`, errors);
+        } else {
+            console.log(`[OK] ${name}: ${messages.length} pesan valid (A2UI v1.0)`);
+        }
+    } catch (err) {
+        hasFailure = true;
+        console.error(`[FAIL] ${name}: @a2ui/agent validatePayload error:`, err?.message || err);
     }
-  } catch (err) {
-    hasFailure = true;
-    console.error(`[FAIL] ${name}: @a2ui/agent validatePayload error:`, err?.message || err);
-  }
 }
 
 if (hasFailure) {
-  process.exit(1);
+    process.exit(1);
 }

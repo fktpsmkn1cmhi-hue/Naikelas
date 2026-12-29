@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Admin\ExportController;
 use App\Http\Controllers\Api\Admin\JobListingController;
 use App\Http\Controllers\Api\Admin\StatsController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Api\Admin\VideoMaterialAdminController;
 use App\Http\Controllers\Api\AgentController as ApiAgentController;
 use App\Http\Controllers\Api\ApprovalController;
 use App\Http\Controllers\Api\AuthController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Api\MaterialController;
 use App\Http\Controllers\Api\RoadmapController;
 use App\Http\Controllers\Api\SurveyController;
 use App\Http\Controllers\Api\UserProfileController;
+use App\Http\Controllers\Api\VideoMaterialController;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Services\GeminiService;
 use Illuminate\Http\JsonResponse;
@@ -29,6 +31,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
 
+    Route::post('/surveys/next-question', [SurveyController::class, 'nextQuestion']);
     Route::post('/surveys', [SurveyController::class, 'store']);
     Route::get('/surveys/latest', [SurveyController::class, 'latest']);
 
@@ -41,6 +44,11 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
     Route::get('/roadmaps/active', [RoadmapController::class, 'active']);
     Route::get('/roadmaps/{roadmap}/materials', [MaterialController::class, 'index']);
+    Route::get('/roadmap-levels/{level}/lesson', [MaterialController::class, 'showLesson']);
+    Route::post('/roadmap-levels/{level}/lesson/generate', [MaterialController::class, 'generateLesson']);
+
+    Route::get('/video-materials', [VideoMaterialController::class, 'index']);
+    Route::get('/video-materials/{videoMaterial}', [VideoMaterialController::class, 'show']);
 
     Route::get('/jobs', [JobController::class, 'index']);
 
@@ -63,6 +71,14 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/stats', [StatsController::class, 'index']);
         Route::get('/export/users', [ExportController::class, 'users']);
         Route::get('/export/stats', [ExportController::class, 'stats']);
+
+        Route::get('/video-materials', [VideoMaterialAdminController::class, 'index']);
+        Route::post('/video-materials', [VideoMaterialAdminController::class, 'store']);
+        Route::get('/video-materials/{videoMaterial}', [VideoMaterialAdminController::class, 'show']);
+        Route::post('/video-materials/{videoMaterial}/retry', [VideoMaterialAdminController::class, 'retry']);
+        Route::post('/video-materials/{videoMaterial}/publish', [VideoMaterialAdminController::class, 'publish']);
+        Route::post('/video-materials/{videoMaterial}/unpublish', [VideoMaterialAdminController::class, 'unpublish']);
+        Route::delete('/video-materials/{videoMaterial}', [VideoMaterialAdminController::class, 'destroy']);
     });
 });
 

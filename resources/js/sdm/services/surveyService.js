@@ -1,27 +1,37 @@
 import { apiClient } from './apiClient';
-import { SURVEY_QUESTIONS } from '../mocks/mockData';
 
+/**
+ * Layanan Survei AI real-time melalui Hermes (tanpa data dummy / mock).
+ */
 export const surveyService = {
   /**
-   * Pertanyaan survei tetap statis dari frontend (tidak perlu endpoint).
+   * Minta 1 pertanyaan berikutnya (step 1..6) dari Hermes berdasarkan riwayat jawaban asli user.
    */
-  async getQuestions() {
-    return SURVEY_QUESTIONS;
+  async getNextQuestion(step, history = []) {
+    const { data } = await apiClient.post('/surveys/next-question', {
+      step,
+      history,
+    });
+    return data.data;
   },
 
   /**
-   * Simpan jawaban survei ke backend.
+   * Simpan seluruh jawaban asli user ke database & minta Hermes membuat analisis + roadmap 5 level.
    */
   async submitSurvey(answers) {
     const { data } = await apiClient.post('/surveys', { answers });
-    return { surveyRecord: data };
+    return {
+      surveyRecord: data.data?.survey || data.data,
+      analysis: data.data?.analysis || null,
+      roadmap: data.data?.roadmap || null,
+    };
   },
 
   /**
-   * Ambil survei terakhir user.
+   * Ambil survei terakhir user dari database.
    */
   async getLatest() {
     const { data } = await apiClient.get('/surveys/latest');
-    return data;
+    return data.data;
   },
 };

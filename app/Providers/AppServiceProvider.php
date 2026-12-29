@@ -69,7 +69,7 @@ class AppServiceProvider extends ServiceProvider
                 ->response(function () {
                     return response()->json([
                         'ok' => false,
-                        'error' => 'Terlalu banyak permintaan ke agen Koko. Tunggu 1 menit lalu coba lagi.',
+                        'error' => 'Terlalu banyak permintaan ke agen Sky. Tunggu 1 menit lalu coba lagi.',
                     ], 429);
                 });
         });

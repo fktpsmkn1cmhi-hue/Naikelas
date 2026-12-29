@@ -49,4 +49,26 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],
 
+    'cloudflare_flux' => [
+        'account_id' => env('CLOUDFLARE_ACCOUNT_ID'),
+        'api_token' => env('CLOUDFLARE_API_TOKEN'),
+        'model' => env('CLOUDFLARE_FLUX_MODEL', '@cf/black-forest-labs/flux-1-schnell'),
+        'timeout' => (int) env('CLOUDFLARE_FLUX_TIMEOUT', 90),
+    ],
+
+    'gemini_tts' => [
+        'api_key' => env('GEMINI_TTS_API_KEY', env('GEMINI_API_KEY')),
+        'model' => env('GEMINI_TTS_MODEL', 'gemini-2.5-flash-preview-tts'),
+        'voice' => env('GEMINI_TTS_VOICE', 'Kore'),
+        'timeout' => (int) env('GEMINI_TTS_TIMEOUT', 90),
+        'base_url' => rtrim((string) env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'), '/'),
+    ],
+
+    'gemini_materi' => [
+        'api_key' => env('GEMINI_API_MATERI_KEY'),
+        'model' => env('GEMINI_MATERI_MODEL', 'gemini-4-hydrogen'),
+        'timeout' => (int) env('GEMINI_MATERI_TIMEOUT', 90),
+        'base_url' => rtrim((string) env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'), '/'),
+    ],
+
 ];

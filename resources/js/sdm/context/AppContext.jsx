@@ -19,7 +19,7 @@ const INITIAL_PROGRESS = {
     portfolioItems: [],
     completedDeepDiveIds: [],
     archivedTracks: [], // Progres bidang lama tetap tersimpan saat belajar bidang lain
-    collaborationLog: [], // Jejak Kolaborasi: saran Koko, keputusan (Terima/Ubah/Tolak), alasan, tanggal
+    collaborationLog: [], // Jejak Kolaborasi: saran Sky, keputusan (Terima/Ubah/Tolak), alasan, tanggal
     seenIntros: {
         landing: false,
         postLogin: false,
@@ -111,7 +111,7 @@ export function AppProvider({ children }) {
     }, []);
 
     /**
-     * Catat setiap kolaborasi Manusia–AI (saran Koko, keputusan pengguna, alasan, tanggal).
+     * Catat setiap kolaborasi Manusia–AI (saran Sky, keputusan pengguna, alasan, tanggal).
      */
     const recordCollaboration = useCallback(({ topic, kokoSuggestion, decision, reason = "" }) => {
         const entry = {

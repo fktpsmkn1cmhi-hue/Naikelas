@@ -72,7 +72,7 @@ class A2uiAgentService
                 ],
             ],
             'request_revision' => [
-                'text' => 'Permintaan revisi dicatat. Koko menyesuaikan jadwal menjadi lebih ringan.',
+                'text' => 'Permintaan revisi dicatat. Sky menyesuaikan jadwal menjadi lebih ringan.',
                 'messages' => [
                     [
                         'version' => self::PROTOCOL_VERSION,
@@ -250,7 +250,7 @@ PROMPT;
         // Skenario default: Kartu Persetujuan Roadmap (Human-in-the-Loop SETUJU / REVISI)
         return [
             'source' => 'demo',
-            'text' => 'Koko menyiapkan kartu persetujuan roadmap interaktif lewat protokol A2UI v1.0.',
+            'text' => 'Sky menyiapkan kartu persetujuan roadmap interaktif lewat protokol A2UI v1.0.',
             'messages' => [
                 [
                     'version' => self::PROTOCOL_VERSION,
@@ -310,7 +310,7 @@ PROMPT;
                         'path' => '/',
                         'value' => [
                             'title' => 'Draf Roadmap 5 Level: Web & Aplikasi Digital',
-                            'badgeText' => 'Disarankan oleh Koko AI — Menunggu keputusanmu',
+                            'badgeText' => 'Disarankan oleh Sky — Menunggu keputusanmu',
                             'summary' => 'Estimasi 10 minggu (6-10 jam/minggu): Level 1 HTML/CSS, Level 2 Layout Responsif, Level 3 JavaScript Dasar, Level 4 React & Git, Level 5 Uji Kesiapan & Interview.',
                             'statusText' => 'Status: Menunggu keputusan (klik Setuju atau Minta Jadwal Lebih Santai).',
                         ],
