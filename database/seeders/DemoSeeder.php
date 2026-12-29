@@ -35,7 +35,6 @@ class DemoSeeder extends Seeder
         return User::create([
             'name' => 'Rina Anggraeni',
             'email' => 'user1@test.com',
-            'role' => 'user',
             'password' => env('SEED_USER_PASSWORD', 'password'),
             'email_verified_at' => now(),
         ]);
@@ -46,7 +45,6 @@ class DemoSeeder extends Seeder
         return User::create([
             'name' => 'Budi Santoso',
             'email' => 'user2@test.com',
-            'role' => 'user',
             'password' => env('SEED_USER_PASSWORD', 'password'),
             'email_verified_at' => now(),
         ]);
@@ -57,7 +55,6 @@ class DemoSeeder extends Seeder
         return User::create([
             'name' => 'Dina Permata',
             'email' => 'user3@test.com',
-            'role' => 'user',
             'password' => env('SEED_USER_PASSWORD', 'password'),
             'email_verified_at' => now(),
         ]);

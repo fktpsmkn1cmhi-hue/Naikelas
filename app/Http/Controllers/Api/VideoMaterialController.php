@@ -19,12 +19,12 @@ class VideoMaterialController extends Controller
         $items = VideoMaterial::with('segments')
             ->where('status', VideoMaterial::STATUS_PUBLISHED)
             ->orderByDesc('published_at')
-            ->get();
+            ->paginate(15);
 
-        return response()->json([
-            'success' => true,
-            'data' => $items,
-        ]);
+        return response()->json(array_merge(
+            ['success' => true],
+            $items->toArray(),
+        ));
     }
 
     public function show(VideoMaterial $videoMaterial): JsonResponse

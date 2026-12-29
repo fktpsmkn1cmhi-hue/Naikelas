@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('roadmaps', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('survey_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('survey_id')->nullable()->constrained()->cascadeOnDelete();
             $table->unsignedInteger('version')->default(1);
             $table->string('track_name');
             $table->string('career_goal');

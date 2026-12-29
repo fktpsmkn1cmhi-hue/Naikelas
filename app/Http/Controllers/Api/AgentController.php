@@ -65,7 +65,7 @@ class AgentController extends Controller
         }
 
         $nextStep = $run->steps()
-            ->whereIn('status', ['waiting', 'running'])
+            ->whereIn('status', [AgentStep::STATUS_PENDING, 'running'])
             ->orderBy('order')
             ->first();
 
@@ -75,6 +75,10 @@ class AgentController extends Controller
                 'message' => 'Tidak ada step yang bisa dijalankan.',
                 'code' => 'NO_PENDING_STEP',
             ], 409);
+        }
+
+        if ($nextStep->status === 'running' && $nextStep->updated_at->lt(now()->subMinutes(5))) {
+            $nextStep->update(['status' => AgentStep::STATUS_PENDING, 'summary' => null]);
         }
 
         try {

@@ -8,6 +8,7 @@ use App\Models\RoadmapLevel;
 use App\Services\StreakService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class UserProfileController extends Controller
 {
@@ -177,61 +178,65 @@ class UserProfileController extends Controller
             ], 403);
         }
 
-        if ($level->is_completed) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Level ini sudah diselesaikan.',
-                'code' => 'ALREADY_COMPLETED',
-            ], 409);
-        }
+        return DB::transaction(function () use ($level, $roadmap, $validated, $request) {
+            $level = RoadmapLevel::lockForUpdate()->findOrFail($level->id);
 
-        if ($level->level > 1) {
-            $previousCompleted = $roadmap->levels()
-                ->where('level', $level->level - 1)
-                ->where('is_completed', true)
-                ->exists();
-
-            if (! $previousCompleted) {
+            if ($level->is_completed) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Selesaikan level sebelumnya terlebih dahulu.',
-                    'code' => 'LEVEL_SKIPPED',
-                ], 422);
+                    'message' => 'Level ini sudah diselesaikan.',
+                    'code' => 'ALREADY_COMPLETED',
+                ], 409);
             }
-        }
 
-        $level->update([
-            'is_completed' => true,
-            'completed_at' => now(),
-            'score' => $validated['score'],
-            'status' => 'completed',
-        ]);
+            if ($level->level > 1) {
+                $previousCompleted = $roadmap->levels()
+                    ->where('level', $level->level - 1)
+                    ->where('is_completed', true)
+                    ->exists();
 
-        $this->streakService->recordActivity($request->user());
+                if (! $previousCompleted) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Selesaikan level sebelumnya terlebih dahulu.',
+                        'code' => 'LEVEL_SKIPPED',
+                    ], 422);
+                }
+            }
 
-        $nextLevel = $roadmap->levels()
-            ->where('level', $level->level + 1)
-            ->first();
+            $level->update([
+                'is_completed' => true,
+                'completed_at' => now(),
+                'score' => $validated['score'],
+                'status' => 'completed',
+            ]);
 
-        if ($nextLevel) {
-            $nextLevel->update(['status' => 'active']);
-        }
+            $this->streakService->recordActivity($request->user());
 
-        $totalLevels = $roadmap->levels()->count();
-        $completedCount = $roadmap->levels()->where('is_completed', true)->count();
-        $progressPercentage = $totalLevels > 0
-            ? (int) round(($completedCount / $totalLevels) * 100)
-            : 0;
+            $nextLevel = $roadmap->levels()
+                ->where('level', $level->level + 1)
+                ->first();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Level berhasil diselesaikan!',
-            'data' => [
-                'level' => $level->fresh(),
-                'next_level' => $nextLevel?->fresh(),
-                'progress_percentage' => $progressPercentage,
-            ],
-        ]);
+            if ($nextLevel) {
+                $nextLevel->update(['status' => 'active']);
+            }
+
+            $totalLevels = $roadmap->levels()->count();
+            $completedCount = $roadmap->levels()->where('is_completed', true)->count();
+            $progressPercentage = $totalLevels > 0
+                ? (int) round(($completedCount / $totalLevels) * 100)
+                : 0;
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Level berhasil diselesaikan!',
+                'data' => [
+                    'level' => $level->fresh(),
+                    'next_level' => $nextLevel?->fresh(),
+                    'progress_percentage' => $progressPercentage,
+                ],
+            ]);
+        });
     }
 
     public function streak(Request $request): JsonResponse
