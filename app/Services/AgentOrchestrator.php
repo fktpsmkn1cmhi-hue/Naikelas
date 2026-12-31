@@ -59,7 +59,7 @@ class AgentOrchestrator
                     'order' => $step['order'],
                     'title' => $step['title'],
                     'tool_name' => $step['tool_name'],
-                    'status' => $i === 0 ? 'running' : 'waiting',
+                    'status' => $i === 0 ? 'running' : AgentStep::STATUS_PENDING,
                 ]);
             }
 

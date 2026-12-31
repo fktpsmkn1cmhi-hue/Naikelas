@@ -4,40 +4,45 @@ namespace App\Services;
 
 use App\Models\Streak;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 class StreakService
 {
     public function recordActivity(User $user): Streak
     {
-        $streak = Streak::firstOrCreate(
-            ['user_id' => $user->id],
-            ['current_streak' => 0, 'longest_streak' => 0, 'total_activity_days' => 0],
-        );
+        return DB::transaction(function () use ($user) {
+            Streak::firstOrCreate(
+                ['user_id' => $user->id],
+                ['current_streak' => 0, 'longest_streak' => 0, 'total_activity_days' => 0],
+            );
 
-        $today = now()->toDateString();
-        $lastDate = $streak->last_activity_date?->toDateString();
+            $streak = Streak::where('user_id', $user->id)->lockForUpdate()->first();
 
-        if ($lastDate === $today) {
+            $today = now()->toDateString();
+            $lastDate = $streak->last_activity_date?->toDateString();
+
+            if ($lastDate === $today) {
+                return $streak;
+            }
+
+            $yesterday = now()->subDay()->toDateString();
+
+            if ($lastDate === $yesterday) {
+                $streak->current_streak += 1;
+            } else {
+                $streak->current_streak = 1;
+            }
+
+            if ($streak->current_streak > $streak->longest_streak) {
+                $streak->longest_streak = $streak->current_streak;
+            }
+
+            $streak->last_activity_date = $today;
+            $streak->total_activity_days += 1;
+            $streak->save();
+
             return $streak;
-        }
-
-        $yesterday = now()->subDay()->toDateString();
-
-        if ($lastDate === $yesterday) {
-            $streak->current_streak += 1;
-        } else {
-            $streak->current_streak = 1;
-        }
-
-        if ($streak->current_streak > $streak->longest_streak) {
-            $streak->longest_streak = $streak->current_streak;
-        }
-
-        $streak->last_activity_date = $today;
-        $streak->total_activity_days += 1;
-        $streak->save();
-
-        return $streak;
+        });
     }
 
     public function getStreak(User $user): array

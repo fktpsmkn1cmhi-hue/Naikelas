@@ -52,7 +52,7 @@ class AgentOrchestratorTest extends TestCase
         $run = $this->orchestrator->startRun($this->user, 'Saya ingin jadi web developer');
 
         for ($i = 1; $i < 4; $i++) {
-            $this->assertSame('waiting', $run->steps[$i]->status, "Step {$i} should be waiting");
+            $this->assertSame('pending', $run->steps[$i]->status, "Step {$i} should be pending");
         }
     }
 

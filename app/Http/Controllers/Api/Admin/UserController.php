@@ -31,7 +31,7 @@ class UserController extends Controller
             'role' => ['sometimes', 'string', 'in:user,admin'],
         ]);
 
-        $user->update($validated);
+        $user->forceFill($validated)->save();
 
         return response()->json([
             'success' => true,

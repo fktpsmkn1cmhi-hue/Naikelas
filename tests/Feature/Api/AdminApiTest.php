@@ -22,14 +22,13 @@ class AdminApiTest extends TestCase
             'name' => 'Admin',
             'email' => 'admin@test.test',
             'password' => 'password',
-            'role' => 'admin',
         ]);
+        $this->admin->forceFill(['role' => 'admin'])->save();
 
         $this->user = User::create([
             'name' => 'Peserta',
             'email' => 'peserta@test.test',
             'password' => 'password',
-            'role' => 'user',
         ]);
     }
 

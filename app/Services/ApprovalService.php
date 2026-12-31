@@ -70,7 +70,7 @@ class ApprovalService
 
         $roadmap = Roadmap::create([
             'user_id' => $run->user_id,
-            'survey_id' => $survey?->id ?? 0,
+            'survey_id' => $survey?->id,
             'version' => $proposedRoadmap['version'] ?? 1,
             'track_name' => $proposedRoadmap['trackName'] ?? '',
             'career_goal' => $proposedRoadmap['careerGoal'] ?? '',

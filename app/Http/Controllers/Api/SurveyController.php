@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\StoreSurveyRequest;
 use App\Models\ActivityLog;
 use App\Models\Survey;
 use App\Services\HermesSurveyService;
@@ -55,7 +56,7 @@ class SurveyController extends Controller
     /**
      * Simpan 6 jawaban survei asli user ke database, lalu analisis & buat roadmap 5 level via Hermes.
      */
-    public function store(Request $request): JsonResponse
+    public function store(StoreSurveyRequest $request): JsonResponse
     {
         $validated = $request->validate([
             'answers' => ['required', 'array', 'min:1'],

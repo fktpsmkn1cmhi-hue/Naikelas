@@ -19,18 +19,17 @@ class UserSeeder extends Seeder
             );
         }
 
-        User::create([
+        $admin = User::create([
             'name' => 'Admin SDM',
             'email' => 'admin@sdmroadmap.test',
-            'role' => 'admin',
             'password' => $adminPassword ?: 'admin123',
             'email_verified_at' => now(),
         ]);
+        $admin->forceFill(['role' => 'admin'])->save();
 
         User::create([
             'name' => 'Peserta Demo',
             'email' => 'peserta@sdmroadmap.test',
-            'role' => 'user',
             'password' => $userPassword ?: 'password',
             'email_verified_at' => now(),
         ]);
