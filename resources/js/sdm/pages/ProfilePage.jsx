@@ -7,6 +7,7 @@ import Badge from "../components/Badge";
 import Button from "../components/Button";
 import Mascot from "../components/Mascot";
 import SplitHeading from "../components/SplitHeading";
+import StreakCard from "../components/StreakCard";
 import { EmptyState } from "../components/StateFeedback";
 import { FolderIcon, DocumentIcon, ComputerIcon, StickyNoteIcon } from "../components/OfficeIcons";
 
@@ -93,6 +94,9 @@ export default function ProfilePage() {
                     </Button>
                 </div>
             </PixelWindow>
+
+            {/* Streak Belajar */}
+            <StreakCard variant="full" />
 
             {/* JEJAK KOLABORASI MANUSIA–AI */}
             <PixelWindow

@@ -7,6 +7,7 @@ import Badge from "../components/Badge";
 import SplitHeading from "../components/SplitHeading";
 import MascotIntroModal from "../components/MascotIntroModal";
 import OfficeRoom from "../components/OfficeRoom";
+import StreakCard from "../components/StreakCard";
 
 const POST_LOGIN_INTRO_STEPS = [
     {
@@ -68,6 +69,7 @@ export default function DashboardPage() {
                         <Badge tone="blue" className="tabular-nums">
                             Tahap {currentStage} / 7
                         </Badge>
+                        <StreakCard variant="pill" />
                     </div>
                     <p
                         className="text-xs sm:text-sm m-0 tabular-nums"
@@ -127,6 +129,9 @@ export default function DashboardPage() {
                 </div>
                 <Stepper currentStage={currentStage} unlockedStage={progress.unlockedStage} />
             </section>
+
+            {/* Streak Belajar Pengguna (sinkron live dengan /api/streak) */}
+            <StreakCard variant="full" />
         </div>
     );
 }

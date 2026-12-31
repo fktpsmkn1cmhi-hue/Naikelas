@@ -12,6 +12,7 @@ import {
 import Button from "./Button";
 import Badge from "./Badge";
 import LogoutConfirmModal from "./LogoutConfirmModal";
+import StreakCard from "./StreakCard";
 
 export default function AppLayout({ children }) {
     const { user, progress, logout } = useApp();
@@ -183,8 +184,12 @@ export default function AppLayout({ children }) {
                         ))}
                     </nav>
 
-                    {!sidebarCompact && (
-                        <div className="px-3">
+                    {sidebarCompact ? (
+                        <div className="px-2">
+                            <StreakCard variant="sidebar-compact" />
+                        </div>
+                    ) : (
+                        <div className="px-3 space-y-2.5">
                             <div className="y2k-panel p-3 space-y-2">
                                 <div className="flex items-center justify-between text-xs">
                                     <span style={{ color: "var(--pencil-tertiary)" }}>
@@ -203,6 +208,7 @@ export default function AppLayout({ children }) {
                                     />
                                 </div>
                             </div>
+                            <StreakCard variant="sidebar" />
                         </div>
                     )}
                 </div>

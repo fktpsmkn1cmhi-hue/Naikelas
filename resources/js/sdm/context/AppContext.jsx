@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { authService } from "../services/authService";
+import { progressService } from "../services/progressService";
 import { computeTargetJobMatch } from "../mocks/mockData";
 
 const STATE_STORAGE_KEY = "sdm_roadmap_app_state_v2";
@@ -51,6 +52,30 @@ export function AppProvider({ children }) {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const [progress, setProgress] = useState(() => loadPersistedProgress());
+    const [streak, setStreak] = useState(null);
+    const [streakLoading, setStreakLoading] = useState(false);
+    const [streakError, setStreakError] = useState("");
+
+    const refreshStreak = useCallback(async () => {
+        setStreakLoading(true);
+        setStreakError("");
+        try {
+            const res = await progressService.getStreak();
+            setStreak(res?.data || res || null);
+        } catch (err) {
+            setStreakError(err?.message || "Gagal memuat streak.");
+        } finally {
+            setStreakLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        if (user) {
+            refreshStreak();
+        } else {
+            setStreak(null);
+        }
+    }, [user, refreshStreak]);
 
     useEffect(() => {
         let active = true;
@@ -155,7 +180,8 @@ export function AppProvider({ children }) {
             }
             return updated;
         });
-    }, []);
+        refreshStreak();
+    }, [refreshStreak]);
 
     const updateRoadmapRevision = useCallback((revisedRoadmap) => {
         setProgress((prev) => ({
@@ -428,6 +454,10 @@ export function AppProvider({ children }) {
                 user,
                 loading,
                 progress,
+                streak,
+                streakLoading,
+                streakError,
+                refreshStreak,
                 login,
                 register,
                 logout,
