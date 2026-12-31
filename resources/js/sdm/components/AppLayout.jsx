@@ -119,32 +119,21 @@ export default function AppLayout({ children }) {
                         <Link
                             to="/dashboard"
                             aria-label="Naikelas — Dashboard"
-                            className="hero-nav-item group relative flex items-center gap-2.5 min-h-[44px] rounded-[8px] px-1"
+                            className="hero-nav-item group relative flex items-center gap-2 min-h-[44px] rounded-[8px] px-1"
                         >
-                            <span
-                                style={{
-                                    backgroundColor: "var(--cobalt-primary)",
-                                    color: "var(--cobalt-on-solid)",
-                                    boxShadow: "var(--depth-bevel)",
-                                }}
-                                className="w-9 h-9 rounded-[8px] flex items-center justify-center shrink-0"
-                            >
-                                <ComputerIcon className="w-5 h-5" />
-                            </span>
-                            <div className="hero-sidebar-label leading-tight min-w-0">
-                                <div
-                                    className="font-pixel text-xl font-bold truncate"
-                                    style={{ color: "var(--stapler-ink)" }}
-                                >
-                                    Naikelas
-                                </div>
-                                <div
-                                    className="text-xs truncate"
-                                    style={{ color: "var(--pencil-tertiary)" }}
-                                >
-                                    Meja Karier
-                                </div>
-                            </div>
+                            {sidebarCompact ? (
+                                <img
+                                    src="/logo/naikelas-icon.jpg"
+                                    alt="Naikelas"
+                                    className="w-10 h-10 rounded-[8px] object-cover shrink-0 shadow-[var(--depth-bevel)]"
+                                />
+                            ) : (
+                                <img
+                                    src="/logo/naikelas-logo-full.jpg"
+                                    alt="Naikelas"
+                                    className="h-10 w-auto max-w-[152px] rounded-[8px] object-contain shrink-0 shadow-[var(--depth-bevel)]"
+                                />
+                            )}
                             {sidebarCompact && (
                                 <span role="tooltip" className="hero-tooltip">
                                     Naikelas
@@ -318,13 +307,12 @@ export default function AppLayout({ children }) {
                             <path d="M4 7h16M4 12h16M4 17h16" />
                         </svg>
                     </button>
-                    <Link to="/dashboard" className="flex items-center gap-2 min-w-0">
-                        <span
-                            className="font-pixel text-xl font-bold truncate"
-                            style={{ color: "var(--stapler-ink)" }}
-                        >
-                            Naikelas
-                        </span>
+                    <Link to="/dashboard" className="flex items-center min-w-0" aria-label="Naikelas — Dashboard">
+                        <img
+                            src="/logo/naikelas-logo-full.jpg"
+                            alt="Naikelas"
+                            className="h-9 w-auto rounded-[7px] object-contain shadow-[var(--depth-bevel)]"
+                        />
                     </Link>
                 </div>
 

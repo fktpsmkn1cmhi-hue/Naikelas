@@ -5,6 +5,7 @@ import AdminRoute from "./AdminRoute";
 import AppLayout from "../components/AppLayout";
 import AdminLayout from "../components/AdminLayout";
 import SmoothScrollProvider from "../components/SmoothScrollProvider";
+import { useApp } from "../context/AppContext";
 
 import LandingPage from "../pages/LandingPage";
 import LoginPage from "../pages/LoginPage";
@@ -27,6 +28,7 @@ import AdminUsers from "../pages/admin/AdminUsers";
 import AdminJobs from "../pages/admin/AdminJobs";
 import AdminLogs from "../pages/admin/AdminLogs";
 import AdminExport from "../pages/admin/AdminExport";
+import AdminModules from "../pages/admin/AdminModules";
 import AdminVideoMaterials from "../pages/admin/AdminVideoMaterials";
 
 function PrivateShell({ children }) {
@@ -35,6 +37,21 @@ function PrivateShell({ children }) {
             <AppLayout>{children}</AppLayout>
         </ProtectedRoute>
     );
+}
+
+/**
+ * Mengarahkan /dashboard sesuai role:
+ * - Admin otomatis diarahkan ke panel /admin.
+ * - User biasa melihat DashboardPage.
+ */
+function RoleAwareDashboard() {
+    const { user } = useApp();
+
+    if (user?.role === "admin") {
+        return <Navigate to="/admin" replace />;
+    }
+
+    return <DashboardPage />;
 }
 
 export default function AppRouter() {
@@ -52,7 +69,7 @@ export default function AppRouter() {
                         path="/dashboard"
                         element={
                             <PrivateShell>
-                                <DashboardPage />
+                                <RoleAwareDashboard />
                             </PrivateShell>
                         }
                     />
@@ -157,6 +174,7 @@ export default function AppRouter() {
                         <Route index element={<AdminDashboard />} />
                         <Route path="users" element={<AdminUsers />} />
                         <Route path="jobs" element={<AdminJobs />} />
+                        <Route path="modules" element={<AdminModules />} />
                         <Route path="video-materials" element={<AdminVideoMaterials />} />
                         <Route path="logs" element={<AdminLogs />} />
                         <Route path="export" element={<AdminExport />} />

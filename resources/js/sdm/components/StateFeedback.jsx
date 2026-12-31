@@ -57,8 +57,9 @@ export function EmptyState({
 }
 
 export function ErrorState({
-    message = "Tenang, bukan salahmu — koneksi ke meja Sky sempat terputus sebentar. Progresmu tetap aman, yuk coba lagi.",
+    message = "AI sedang sibuk, coba lagi.",
     onRetry,
+    retrying = false,
 }) {
     return (
         <PixelCard
@@ -76,8 +77,8 @@ export function ErrorState({
                 {message}
             </p>
             {onRetry && (
-                <Button variant="ghost" onClick={onRetry}>
-                    Coba Muat Ulang
+                <Button variant="ghost" onClick={onRetry} loading={retrying} disabled={retrying}>
+                    Coba Lagi
                 </Button>
             )}
         </PixelCard>

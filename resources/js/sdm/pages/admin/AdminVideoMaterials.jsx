@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { videoMaterialService } from "../../services/videoMaterialService";
 import VideoMaterialPlayer from "../../components/VideoMaterialPlayer";
+import ModuleVideoPanel from "../../components/ModuleVideoPanel";
 import PixelCard from "../../components/PixelCard";
 import Button from "../../components/Button";
 import Badge from "../../components/Badge";
@@ -112,53 +113,61 @@ export default function AdminVideoMaterials() {
                 </p>
             </div>
 
-            {/* Form Input Materi Baru */}
-            <PixelCard variant="paper" animate={false} className="space-y-4">
-                <h3 className="font-pixel text-xl m-0">Buat Video Materi Baru</h3>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="space-y-1.5">
-                        <label htmlFor="vm-title" className="block text-sm font-semibold">
-                            Judul Materi
-                        </label>
-                        <input
-                            id="vm-title"
-                            type="text"
-                            required
-                            minLength={3}
-                            maxLength={200}
-                            value={title}
-                            onChange={(e) => setTitle(e.target.value)}
-                            placeholder="Contoh: Dasar Struktur HTML untuk Pemula"
-                            className="y2k-input w-full"
-                        />
-                    </div>
+            {/* Buat video dari bab modul: saran sekali klik atau ketik perintah */}
+            <ModuleVideoPanel onCreated={() => loadList(true)} />
 
-                    <div className="space-y-1.5">
-                        <label htmlFor="vm-content" className="block text-sm font-semibold">
-                            Isi Materi (akan dipecah otomatis menjadi beberapa bagian video)
-                        </label>
-                        <textarea
-                            id="vm-content"
-                            rows={5}
-                            required
-                            minLength={20}
-                            value={sourceContent}
-                            onChange={(e) => setSourceContent(e.target.value)}
-                            placeholder="Tulis poin-poin materi atau ringkasan pelajaran yang ingin dijadikan video interaktif..."
-                            className="y2k-input w-full"
-                        />
-                    </div>
+            <details>
+                <summary className="cursor-pointer text-sm font-semibold mb-3">
+                    Buat manual (tanpa modul)
+                </summary>
+                {/* Form Input Materi Baru */}
+                <PixelCard variant="paper" animate={false} className="space-y-4">
+                    <h3 className="font-pixel text-xl m-0">Buat Video Materi Baru</h3>
+                    <form onSubmit={handleSubmit} className="space-y-4">
+                        <div className="space-y-1.5">
+                            <label htmlFor="vm-title" className="block text-sm font-semibold">
+                                Judul Materi
+                            </label>
+                            <input
+                                id="vm-title"
+                                type="text"
+                                required
+                                minLength={3}
+                                maxLength={200}
+                                value={title}
+                                onChange={(e) => setTitle(e.target.value)}
+                                placeholder="Contoh: Dasar Struktur HTML untuk Pemula"
+                                className="y2k-input w-full"
+                            />
+                        </div>
 
-                    <div className="flex flex-wrap items-center gap-3">
-                        <Button type="submit" variant="primary" loading={submitting}>
-                            Buat Video Materi (Queue)
-                        </Button>
-                        <span className="text-xs" style={{ color: "var(--pencil-tertiary)" }}>
-                            Pastikan worker <code>php artisan queue:work</code> sedang berjalan.
-                        </span>
-                    </div>
-                </form>
-            </PixelCard>
+                        <div className="space-y-1.5">
+                            <label htmlFor="vm-content" className="block text-sm font-semibold">
+                                Isi Materi (akan dipecah otomatis menjadi beberapa bagian video)
+                            </label>
+                            <textarea
+                                id="vm-content"
+                                rows={5}
+                                required
+                                minLength={20}
+                                value={sourceContent}
+                                onChange={(e) => setSourceContent(e.target.value)}
+                                placeholder="Tulis poin-poin materi atau ringkasan pelajaran yang ingin dijadikan video interaktif..."
+                                className="y2k-input w-full"
+                            />
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-3">
+                            <Button type="submit" variant="primary" loading={submitting}>
+                                Buat Video Materi (Queue)
+                            </Button>
+                            <span className="text-xs" style={{ color: "var(--pencil-tertiary)" }}>
+                                Pastikan worker <code>php artisan queue:work</code> sedang berjalan.
+                            </span>
+                        </div>
+                    </form>
+                </PixelCard>
+            </details>
 
             {feedback && (
                 <div

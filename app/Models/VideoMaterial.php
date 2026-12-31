@@ -20,6 +20,8 @@ class VideoMaterial extends Model
 
     protected $fillable = [
         'created_by',
+        'learning_module_chapter_id',
+        'chapter_ids',
         'title',
         'source_content',
         'status',
@@ -34,6 +36,7 @@ class VideoMaterial extends Model
     {
         return [
             'script_json' => 'array',
+            'chapter_ids' => 'array',
             'total_segments' => 'integer',
             'completed_segments' => 'integer',
             'published_at' => 'datetime',

@@ -35,6 +35,11 @@ export default function RoadmapTimeline({ roadmap }) {
             {roadmap.levels.map((lvl, idx) => {
                 const st = STATUS_STYLE[lvl.status] || STATUS_STYLE.locked;
                 const isLast = idx === roadmap.levels.length - 1;
+                const rawSkills = lvl.targetSkills || lvl.target_skills || lvl.skills;
+                const skills = Array.isArray(rawSkills) ? rawSkills : [];
+                const duration =
+                    lvl.duration || (lvl.weeks ? `${lvl.weeks} minggu` : "-");
+                const reason = lvl.kokoReason || lvl.koko_reason;
 
                 return (
                     <div key={lvl.id} className="relative flex gap-3.5 sm:gap-5">
@@ -72,7 +77,7 @@ export default function RoadmapTimeline({ roadmap }) {
                                         <span>
                                             Level {lvl.level} dari {roadmap.levels.length}
                                         </span>
-                                        <span>Estimasi {lvl.duration}</span>
+                                        <span>Estimasi {duration}</span>
                                     </div>
                                     <h3 className="font-pixel text-xl m-0">{lvl.title}</h3>
                                 </div>
@@ -99,7 +104,7 @@ export default function RoadmapTimeline({ roadmap }) {
                             </p>
 
                             {/* Alasan Sky menyarankan level ini */}
-                            {lvl.kokoReason && (
+                            {reason && (
                                 <div
                                     className="p-3 rounded-[6px] text-xs sm:text-sm flex items-start gap-2"
                                     style={{
@@ -113,7 +118,7 @@ export default function RoadmapTimeline({ roadmap }) {
                                         <strong style={{ color: "var(--cobalt-primary)" }}>
                                             Alasan Sky:{" "}
                                         </strong>
-                                        <span>{lvl.kokoReason}</span>
+                                        <span>{reason}</span>
                                     </div>
                                 </div>
                             )}
@@ -126,7 +131,7 @@ export default function RoadmapTimeline({ roadmap }) {
                                     Target skill
                                 </div>
                                 <div className="flex flex-wrap gap-1.5">
-                                    {lvl.targetSkills.map((skill) => (
+                                    {skills.map((skill) => (
                                         <span
                                             key={skill}
                                             className="text-xs font-medium px-2.5 py-1 rounded-[5px]"

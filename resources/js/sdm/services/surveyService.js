@@ -1,25 +1,14 @@
 import { apiClient } from './apiClient';
 
 /**
- * Layanan Survei AI real-time melalui Hermes (tanpa data dummy / mock).
+ * Layanan Survei & Pembuatan Roadmap 5 Level.
+ * Pertanyaan survei + alur level & tes dikerjakan oleh KODE;
+ * Gemini hanya dipanggil di Langkah 6 saat POST /api/surveys.
  */
 export const surveyService = {
-  /**
-   * Minta 1 pertanyaan berikutnya (step 1..6) dari Hermes berdasarkan riwayat jawaban asli user.
-   */
-  async getNextQuestion(step, history = []) {
-    const { data } = await apiClient.post('/surveys/next-question', {
-      step,
-      history,
-    });
-    return data.data;
-  },
-
-  /**
-   * Simpan seluruh jawaban asli user ke database & minta Hermes membuat analisis + roadmap 5 level.
-   */
-  async submitSurvey(answers) {
-    const { data } = await apiClient.post('/surveys', { answers });
+  async submitSurvey(answers, placement = null) {
+    const payload = placement ? { answers, placement } : { answers };
+    const { data } = await apiClient.post('/surveys', payload);
     return {
       surveyRecord: data.data?.survey || data.data,
       analysis: data.data?.analysis || null,
@@ -27,9 +16,6 @@ export const surveyService = {
     };
   },
 
-  /**
-   * Ambil survei terakhir user dari database.
-   */
   async getLatest() {
     const { data } = await apiClient.get('/surveys/latest');
     return data.data;

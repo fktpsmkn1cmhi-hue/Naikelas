@@ -12,7 +12,11 @@ use RuntimeException;
 
 class GeminiService
 {
-    private const DEFAULT_MAX_RETRIES = 3;
+    private const MAX_RETRIES = 3;
+
+    private const CONNECT_TIMEOUT_SECONDS = 10;
+
+    private const DEFAULT_TIMEOUT_SECONDS = 90;
 
     private const MAX_BACKOFF_SECONDS = 15;
 
@@ -31,7 +35,7 @@ class GeminiService
         $this->apiKey = trim((string) config('services.gemini.api_key', ''));
         $this->model = trim((string) config('services.gemini.model', 'gemini-4-hydrogen'));
         $this->maxTurns = max(1, (int) config('services.gemini.max_turns', 6));
-        $this->timeout = max(1, (int) config('services.gemini.timeout', 30));
+        $this->timeout = max(self::DEFAULT_TIMEOUT_SECONDS, (int) config('services.gemini.timeout', self::DEFAULT_TIMEOUT_SECONDS));
         $this->baseUrl = rtrim((string) config(
             'services.gemini.base_url',
             'https://generativelanguage.googleapis.com/v1beta',
@@ -73,23 +77,28 @@ class GeminiService
     public function generate(string|array $contents, array $options = []): array
     {
         if (! $this->isConfigured()) {
-            throw new RuntimeException('GEMINI_API_KEY belum diatur di file .env.', 503);
+            throw new RuntimeException('Layanan AI belum dikonfigurasi di server.', 503);
         }
 
         $model = trim((string) ($options['model'] ?? $this->model));
         if ($model === '') {
-            throw new RuntimeException('GEMINI_MODEL belum diatur dengan benar.', 500);
+            throw new RuntimeException('Model AI belum dikonfigurasi di server.', 500);
         }
 
-        $payload = $this->buildPayload($contents, $options);
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(180);
+        }
+
+        $payload = $this->buildPayload($contents, $options, $model);
         $url = "{$this->baseUrl}/models/{$model}:generateContent";
-        $maxRetries = max(0, (int) ($options['maxRetries'] ?? self::DEFAULT_MAX_RETRIES));
+        $maxRetries = min(self::MAX_RETRIES, max(0, (int) ($options['maxRetries'] ?? self::MAX_RETRIES)));
 
-        $attempt = 0;
-
-        while (true) {
+        for ($attempt = 0; $attempt <= $maxRetries; $attempt++) {
             try {
-                $response = Http::timeout($this->timeout)
+                // Guzzle 7 menggunakan force_ip_resolve='v4' (setara CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4)
+                $response = Http::withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(self::CONNECT_TIMEOUT_SECONDS)
+                    ->timeout($this->timeout)
                     ->acceptJson()
                     ->withHeaders([
                         'x-goog-api-key' => $this->apiKey,
@@ -100,58 +109,67 @@ class GeminiService
                 Log::warning('Gemini API connection error', [
                     'model' => $model,
                     'attempt' => $attempt + 1,
+                    'max_retries' => $maxRetries,
                     'message' => $this->sanitizeMessage($e->getMessage()),
                 ]);
 
-                throw new RuntimeException(
-                    'Gagal terhubung ke layanan Gemini API (timeout atau masalah jaringan).',
-                    504,
-                    $e,
-                );
+                if ($attempt < $maxRetries) {
+                    sleep(min(self::MAX_BACKOFF_SECONDS, 2 ** ($attempt + 1)));
+
+                    continue;
+                }
+
+                throw new RuntimeException('AI sedang sibuk, coba lagi.', 504, $e);
             }
 
             if ($response->successful()) {
                 $data = $response->json();
 
                 if (! is_array($data)) {
-                    throw new RuntimeException('Respons dari Gemini API tidak berupa JSON yang valid.', 502);
+                    Log::error('Gemini API returned non-JSON payload', [
+                        'model' => $model,
+                        'status' => $response->status(),
+                    ]);
+
+                    throw new RuntimeException('AI sedang sibuk, coba lagi.', 502);
                 }
 
                 return $data;
             }
 
-            if ($response->status() === 429 && $attempt < $maxRetries) {
+            $status = $response->status();
+            $errorDetail = $this->extractErrorMessage($response);
+            $isRetryable = $status === 429 || $status >= 500;
+
+            if ($isRetryable && $attempt < $maxRetries) {
                 $delayMicros = $this->calculateBackoffMicroseconds($response, $attempt);
-                Log::warning('Gemini API rate limit (HTTP 429), retrying', [
+                Log::warning('Gemini API transient error, retrying', [
                     'model' => $model,
+                    'status' => $status,
                     'attempt' => $attempt + 1,
                     'max_retries' => $maxRetries,
                     'delay_ms' => (int) round($delayMicros / 1000),
+                    'message' => $errorDetail,
                 ]);
 
                 usleep($delayMicros);
-                $attempt++;
 
                 continue;
             }
-
-            $status = $response->status();
-            $errorMessage = $this->extractErrorMessage($response);
 
             Log::error('Gemini API request failed', [
                 'model' => $model,
                 'status' => $status,
                 'attempt' => $attempt + 1,
-                'message' => $errorMessage,
+                'message' => $errorDetail,
             ]);
 
-            $mappedCode = $status === 429 ? 429 : 502;
+            $mappedCode = $status === 429 ? 429 : ($status >= 500 ? 503 : 502);
 
-            throw new RuntimeException(
-                "Permintaan ke Gemini API gagal (HTTP {$status}): {$errorMessage}",
-                $mappedCode,
-            );
+            throw new RuntimeException('AI sedang sibuk, coba lagi.', $mappedCode);
         }
+
+        throw new RuntimeException('AI sedang sibuk, coba lagi.', 503);
     }
 
     /**
@@ -170,11 +188,7 @@ class GeminiService
         $chunks = [];
 
         foreach ($parts as $part) {
-            if (! is_array($part)) {
-                continue;
-            }
-
-            if (($part['thought'] ?? false) === true) {
+            if (! is_array($part) || ($part['thought'] ?? false) === true) {
                 continue;
             }
 
@@ -234,13 +248,11 @@ class GeminiService
     }
 
     /**
-     * Susun payload REST API Gemini termasuk dukungan systemInstruction, tools, dan responseSchema.
-     *
      * @param  string|array<int, array<string, mixed>>  $contents
      * @param  array<string, mixed>  $options
      * @return array<string, mixed>
      */
-    private function buildPayload(string|array $contents, array $options): array
+    private function buildPayload(string|array $contents, array $options, string $model): array
     {
         $normalizedContents = is_string($contents)
             ? [['role' => 'user', 'parts' => [['text' => $contents]]]]
@@ -277,6 +289,17 @@ class GeminiService
             ? $options['generationConfig']
             : [];
 
+        // Percepat respons model thinking (mis. gemini-4-hydrogen) dengan thinkingLevel = "low"
+        if (! str_contains(strtolower($model), 'tts') && ! isset($generationConfig['thinkingConfig'])) {
+            $generationConfig['thinkingConfig'] = [
+                'thinkingLevel' => 'low',
+            ];
+        }
+
+        if (! isset($generationConfig['maxOutputTokens'])) {
+            $generationConfig['maxOutputTokens'] = 2048;
+        }
+
         if (isset($options['responseMimeType']) && is_string($options['responseMimeType'])) {
             $generationConfig['responseMimeType'] = $options['responseMimeType'];
         }
@@ -286,17 +309,12 @@ class GeminiService
             $generationConfig['responseSchema'] = $options['responseSchema'];
         }
 
-        if ($generationConfig !== []) {
-            $payload['generationConfig'] = $generationConfig;
-        }
+        $payload['generationConfig'] = $generationConfig;
 
         return $payload;
     }
 
     /**
-     * Terima baik format resmi Gemini `[['functionDeclarations' => [...]]]`
-     * maupun daftar flat function declaration `[ ['name' => '...', ...], ... ]`.
-     *
      * @param  array<int, array<string, mixed>>  $tools
      * @return array<int, array<string, mixed>>
      */
@@ -316,12 +334,12 @@ class GeminiService
         $retryAfter = $response->header('Retry-After');
 
         if ($retryAfter !== '' && is_numeric($retryAfter)) {
-            $seconds = min(self::MAX_BACKOFF_SECONDS, max(1, (int) ceil((float) $retryAfter)));
+            $seconds = min(self::MAX_BACKOFF_SECONDS, max(2, (int) ceil((float) $retryAfter)));
 
             return $seconds * 1_000_000;
         }
 
-        $baseSeconds = min(self::MAX_BACKOFF_SECONDS, 2 ** $attempt);
+        $baseSeconds = min(self::MAX_BACKOFF_SECONDS, 2 ** ($attempt + 1));
         $jitterMicros = random_int(0, 250_000);
 
         return ($baseSeconds * 1_000_000) + $jitterMicros;

@@ -78,25 +78,14 @@ export default function PublicHeader() {
                     <Link
                         to="/"
                         onClick={(e) => handleSectionLink(e, "#hero-section")}
-                        className="flex min-w-0 items-center gap-2.5 min-h-[44px]"
+                        className="flex min-w-0 items-center min-h-[44px]"
                         aria-label="Naikelas — Beranda"
                     >
-                        <span
-                            style={{
-                                backgroundColor: "var(--cobalt-primary)",
-                                color: "var(--cobalt-on-solid)",
-                                boxShadow: "var(--depth-bevel)",
-                            }}
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px]"
-                        >
-                            <ComputerIcon className="h-5 w-5" />
-                        </span>
-                        <span
-                            className="truncate font-pixel text-2xl leading-none"
-                            style={{ color: "var(--stapler-ink)" }}
-                        >
-                            Naikelas
-                        </span>
+                        <img
+                            src="/logo/naikelas-logo-full.jpg"
+                            alt="Naikelas"
+                            className="h-10 w-auto rounded-[8px] object-contain shadow-[var(--depth-bevel)]"
+                        />
                     </Link>
 
                     <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigasi publik">

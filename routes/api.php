@@ -5,6 +5,9 @@ use App\Http\Controllers\AgentController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\ExportController;
 use App\Http\Controllers\Api\Admin\JobListingController;
+use App\Http\Controllers\Api\Admin\LearningModuleController;
+use App\Http\Controllers\Api\Admin\ModuleVideoController;
+use App\Http\Controllers\Api\Admin\PlacementQuestionController;
 use App\Http\Controllers\Api\Admin\StatsController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\Admin\VideoMaterialAdminController;
@@ -13,6 +16,7 @@ use App\Http\Controllers\Api\ApprovalController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\JobController;
 use App\Http\Controllers\Api\MaterialController;
+use App\Http\Controllers\Api\PlacementFlowController;
 use App\Http\Controllers\Api\RoadmapController;
 use App\Http\Controllers\Api\SurveyController;
 use App\Http\Controllers\Api\UserProfileController;
@@ -35,6 +39,10 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('/surveys', [SurveyController::class, 'store']);
     Route::get('/surveys/latest', [SurveyController::class, 'latest']);
 
+    Route::get('/placement/fields', [PlacementFlowController::class, 'fields']);
+    Route::post('/placement/questions', [PlacementFlowController::class, 'questions']);
+    Route::post('/placement/evaluate', [PlacementFlowController::class, 'evaluate']);
+
     Route::post('/agent/runs', [ApiAgentController::class, 'store']);
     Route::get('/agent/runs/{run}', [ApiAgentController::class, 'show']);
     Route::post('/agent/runs/{run}/execute', [ApiAgentController::class, 'execute']);
@@ -43,6 +51,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('/agent/approvals/{approval}/decision', [ApprovalController::class, 'decide']);
 
     Route::get('/roadmaps/active', [RoadmapController::class, 'active']);
+    Route::post('/roadmaps/{roadmap}/approve', [RoadmapController::class, 'approve']);
     Route::get('/roadmaps/{roadmap}/materials', [MaterialController::class, 'index']);
     Route::get('/roadmap-levels/{level}/lesson', [MaterialController::class, 'showLesson']);
     Route::post('/roadmap-levels/{level}/lesson/generate', [MaterialController::class, 'generateLesson']);
@@ -71,6 +80,21 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/stats', [StatsController::class, 'index']);
         Route::get('/export/users', [ExportController::class, 'users']);
         Route::get('/export/stats', [ExportController::class, 'stats']);
+
+        Route::get('/modules', [LearningModuleController::class, 'index']);
+        Route::post('/modules', [LearningModuleController::class, 'store']);
+        Route::get('/modules/{learningModule}', [LearningModuleController::class, 'show']);
+        Route::post('/modules/{learningModule}/publish', [LearningModuleController::class, 'publish']);
+        Route::post('/modules/{learningModule}/unpublish', [LearningModuleController::class, 'unpublish']);
+        Route::delete('/modules/{learningModule}', [LearningModuleController::class, 'destroy']);
+
+        Route::get('/module-videos/suggestions', [ModuleVideoController::class, 'suggestions']);
+        Route::post('/module-videos', [ModuleVideoController::class, 'store']);
+        Route::post('/module-videos/command', [ModuleVideoController::class, 'command']);
+
+        Route::get('/placement-questions', [PlacementQuestionController::class, 'index']);
+        Route::post('/placement-questions', [PlacementQuestionController::class, 'store']);
+        Route::delete('/placement-questions/{placementQuestion}', [PlacementQuestionController::class, 'destroy']);
 
         Route::get('/video-materials', [VideoMaterialAdminController::class, 'index']);
         Route::post('/video-materials', [VideoMaterialAdminController::class, 'store']);

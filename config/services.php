@@ -39,7 +39,7 @@ return [
         'api_key' => env('GEMINI_API_KEY'),
         'model' => env('GEMINI_MODEL', 'gemini-4-hydrogen'),
         'max_turns' => (int) env('GEMINI_MAX_TURNS', 6),
-        'timeout' => (int) env('GEMINI_TIMEOUT', 30),
+        'timeout' => (int) env('GEMINI_TIMEOUT', 120),
         'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
     ],
 
@@ -53,22 +53,34 @@ return [
         'account_id' => env('CLOUDFLARE_ACCOUNT_ID'),
         'api_token' => env('CLOUDFLARE_API_TOKEN'),
         'model' => env('CLOUDFLARE_FLUX_MODEL', '@cf/black-forest-labs/flux-1-schnell'),
-        'timeout' => (int) env('CLOUDFLARE_FLUX_TIMEOUT', 90),
+        'timeout' => (int) env('CLOUDFLARE_FLUX_TIMEOUT', 120),
     ],
 
     'gemini_tts' => [
-        'api_key' => env('GEMINI_TTS_API_KEY', env('GEMINI_API_KEY')),
+        'api_key' => env('GEMINI_TTS_API_KEY') ?: env('GEMINI_API_KEY') ?: env('GEMINI_API_MATERI_KEY'),
         'model' => env('GEMINI_TTS_MODEL', 'gemini-2.5-flash-preview-tts'),
         'voice' => env('GEMINI_TTS_VOICE', 'Kore'),
-        'timeout' => (int) env('GEMINI_TTS_TIMEOUT', 90),
+        'timeout' => (int) env('GEMINI_TTS_TIMEOUT', 120),
         'base_url' => rtrim((string) env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'), '/'),
     ],
 
     'gemini_materi' => [
-        'api_key' => env('GEMINI_API_MATERI_KEY'),
-        'model' => env('GEMINI_MATERI_MODEL', 'gemini-4-hydrogen'),
-        'timeout' => (int) env('GEMINI_MATERI_TIMEOUT', 90),
+        'api_key' => env('GEMINI_API_MATERI_KEY') ?: env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MATERI_MODEL', 'gemini-3.8-flash'),
+        'fallback_model' => env('GEMINI_MATERI_FALLBACK_MODEL', 'gemini-3.5-flash-lite'),
+        'timeout' => (int) env('GEMINI_MATERI_TIMEOUT', 60),
         'base_url' => rtrim((string) env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'), '/'),
+    ],
+
+    'gemini_lesson' => [
+        'model' => env('GEMINI_LESSON_MODEL', 'gemini-3.5-flash-lite'),
+        'fallback_model' => env('GEMINI_LESSON_FALLBACK_MODEL', 'gemini-3.1-flash-lite'),
+    ],
+
+    // Disiapkan untuk fitur Tanya AI (endpoint-nya belum dibuat)
+    'gemini_chat' => [
+        'model' => env('GEMINI_CHAT_MODEL', 'gemini-4-hydrogen'),
+        'fallback_model' => env('GEMINI_CHAT_FALLBACK_MODEL', 'gemini-3.1-flash-lite'),
     ],
 
 ];

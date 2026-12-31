@@ -85,13 +85,26 @@ class MaterialController extends Controller
             ]
         );
 
-        // Jika sudah siap (ter-cache), langsung kembalikan tanpa panggil AI lagi
-        if ($lesson->status === RoadmapLevelLesson::STATUS_READY && $lesson->segments->isNotEmpty()) {
+        $force = (bool) $request->boolean('force', false);
+
+        // Jika sudah siap (ter-cache) dan tidak diminta force regenerate, langsung kembalikan tanpa panggil AI
+        if (! $force && $lesson->status === RoadmapLevelLesson::STATUS_READY && $lesson->segments->isNotEmpty()) {
             return response()->json([
                 'success' => true,
                 'cached' => true,
                 'message' => 'Video pembelajaran dimuat dari cache.',
                 'data' => $this->formatLesson($level, $lesson),
+            ]);
+        }
+
+        if ($force && $lesson->status !== RoadmapLevelLesson::STATUS_PROCESSING) {
+            $lesson->segments()->delete();
+            $lesson->update([
+                'segments_json' => null,
+                'total_segments' => 0,
+                'completed_segments' => 0,
+                'status' => RoadmapLevelLesson::STATUS_PENDING,
+                'error_message' => null,
             ]);
         }
 

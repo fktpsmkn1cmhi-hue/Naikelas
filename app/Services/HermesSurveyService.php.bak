@@ -1,0 +1,415 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Models\Roadmap;
+use App\Models\RoadmapLevel;
+use App\Models\Survey;
+use App\Models\User;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
+use RuntimeException;
+
+/**
+ * Layanan Survei AI & Pembuatan Roadmap 5 Level real-time menggunakan Gemini
+ * (config: services.gemini_materi — GEMINI_API_MATERI_KEY & GEMINI_MATERI_MODEL=gemini-4-hydrogen).
+ * - thinkingConfig.thinkingLevel = "low" agar respons cepat.
+ * - connectTimeout(10), timeout(90), paksa IPv4 (force_ip_resolve = 'v4'), retry maks 3x untuk koneksi/429/5xx.
+ * - Detail error dicatat di laravel.log tanpa API key; pesan ke user singkat & ramah.
+ * - TANPA data dummy/fallback palsu.
+ */
+class HermesSurveyService
+{
+    public const TOTAL_QUESTIONS = 6;
+
+    private const MAX_RETRIES = 3;
+
+    /**
+     * @param  array<int, array{step: int, question: string, answer: mixed}>  $history
+     * @return array{step: int, id: string, question: string, type: string, options: array<int, string>, placeholder: string, mood: string}
+     */
+    public function nextQuestion(array $history, int $stepNumber): array
+    {
+        $stepNumber = max(1, min(self::TOTAL_QUESTIONS, $stepNumber));
+
+        $topicGuide = match ($stepNumber) {
+            1 => 'Status/latar belakang saat ini (SMK/SMA/fresh graduate/pencari kerja).',
+            2 => 'Jurusan atau bidang yang pernah dipelajari.',
+            3 => 'Bidang karier/minat utama yang ingin dituju.',
+            4 => 'Keterampilan yang sudah dimiliki saat ini.',
+            5 => 'Tujuan karier spesifik 3-6 bulan ke depan.',
+            default => 'Waktu belajar realistis per minggu & kendala utama.',
+        };
+
+        // Kirim hanya ringkasan jawaban yang diperlukan agar prompt ringkas & cepat
+        $compactHistory = array_map(
+            fn (array $row) => [
+                'no' => $row['step'] ?? null,
+                'j' => $row['answer'] ?? '',
+            ],
+            $history
+        );
+        $historyText = $compactHistory === []
+            ? 'Belum ada.'
+            : json_encode($compactHistory, JSON_UNESCAPED_UNICODE);
+
+        $systemPrompt = <<<PROMPT
+Kamu Sky, asisten karier Naikelas. Buat 1 pertanyaan survei nomor {$stepNumber}/6 (Bahasa Indonesia, ramah, maks 2 kalimat) tentang: {$topicGuide}
+Balas HANYA JSON valid tanpa markdown/teks lain:
+{"id":"q{$stepNumber}","question":"...","type":"single|multiple|text","options":["..."],"placeholder":"...","mood":"greeting|thinking|happy|cheering|menunjuk"}
+Aturan: jika single/multiple wajib 3-5 options; jika text options=[] dan isi placeholder.
+PROMPT;
+
+        $userPrompt = "Jawaban sebelumnya: {$historyText}\nBuat JSON pertanyaan {$stepNumber}/6.";
+
+        $decoded = $this->callGeminiJsonWithRetry(
+            $systemPrompt,
+            $userPrompt,
+            temperature: 0.3,
+            initialMaxTokens: 1024,
+            contextTag: "survey_q{$stepNumber}",
+            validatorFn: function (array $data): void {
+                $validator = Validator::make($data, [
+                    'question' => ['required', 'string', 'min:8', 'max:500'],
+                    'type' => ['required', 'string', 'in:single,multiple,text'],
+                    'options' => ['nullable', 'array'],
+                    'options.*' => ['string', 'min:1', 'max:140'],
+                    'placeholder' => ['nullable', 'string', 'max:180'],
+                    'mood' => ['nullable', 'string'],
+                ]);
+
+                if ($validator->fails()) {
+                    throw new RuntimeException('FORMAT_INVALID: '.implode('; ', $validator->errors()->all()), 422);
+                }
+            }
+        );
+
+        $type = $decoded['type'];
+        $options = array_values(array_filter(
+            array_map(fn ($o) => trim((string) $o), $decoded['options'] ?? []),
+            fn ($o) => $o !== ''
+        ));
+
+        if (in_array($type, ['single', 'multiple'], true) && count($options) < 2) {
+            $type = 'text';
+            $options = [];
+        }
+
+        $allowedMoods = ['greeting', 'thinking', 'happy', 'cheering', 'menunjuk', 'netral', 'ide', 'semangat', 'berpikir'];
+        $mood = in_array($decoded['mood'] ?? '', $allowedMoods, true) ? $decoded['mood'] : 'greeting';
+
+        return [
+            'step' => $stepNumber,
+            'id' => 'q'.$stepNumber,
+            'question' => trim((string) $decoded['question']),
+            'type' => $type,
+            'options' => $options,
+            'placeholder' => trim((string) ($decoded['placeholder'] ?? 'Ketik jawaban singkatmu di sini...')),
+            'mood' => $mood,
+        ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>|array<string, mixed>  $answers
+     * @return array{analysis: array<string, mixed>, roadmap: Roadmap}
+     */
+    public function analyzeAndCreateRoadmap(User $user, Survey $survey, array $answers): array
+    {
+        $answersJson = json_encode($answers, JSON_UNESCAPED_UNICODE);
+
+        $systemPrompt = <<<'PROMPT'
+Kamu Sky, konselor karier Naikelas. Analisis jawaban survei asli pengguna dan buat Roadmap Belajar TEPAT 5 LEVEL (Bahasa Indonesia).
+Balas HANYA JSON valid tanpa markdown/teks lain:
+{
+  "analysis":{"summary":"2-3 kalimat","strengths":["..."],"gaps":["..."],"recommended_track":"...","career_goal":"...","weekly_hours":"..."},
+  "roadmap":{
+    "track_name":"...","career_goal":"...","weekly_hours":"...","weekly_target_sessions":3,"total_weeks":10,"summary":"...",
+    "target_job_match":{"targetRole":"...","matchPercent":35,"requiredSkills":["..."],"ownedSkills":["..."],"missingSkills":["..."]},
+    "levels":[{"level":1,"title":"...","duration":"2 minggu","skills":["..."],"reason":"..."}]
+  }
+}
+Wajib: roadmap.levels tepat 5 item (level 1..5), masing-masing 3-4 skills singkat.
+PROMPT;
+
+        $decoded = $this->callGeminiJsonWithRetry(
+            $systemPrompt,
+            "Nama: {$user->name}\nJawaban survei: {$answersJson}\nBuat JSON analisis & roadmap 5 level.",
+            temperature: 0.25,
+            initialMaxTokens: 3072,
+            contextTag: 'survey_roadmap_analysis',
+            validatorFn: function (array $data): void {
+                $validator = Validator::make($data, [
+                    'analysis' => ['required', 'array'],
+                    'analysis.summary' => ['required', 'string', 'min:10'],
+                    'analysis.strengths' => ['required', 'array', 'min:1'],
+                    'analysis.gaps' => ['required', 'array', 'min:1'],
+                    'roadmap' => ['required', 'array'],
+                    'roadmap.track_name' => ['required', 'string', 'min:2'],
+                    'roadmap.career_goal' => ['required', 'string', 'min:2'],
+                    'roadmap.weekly_hours' => ['required', 'string'],
+                    'roadmap.weekly_target_sessions' => ['nullable', 'integer', 'min:1', 'max:7'],
+                    'roadmap.total_weeks' => ['nullable', 'integer', 'min:4', 'max:52'],
+                    'roadmap.summary' => ['required', 'string'],
+                    'roadmap.levels' => ['required', 'array', 'size:5'],
+                    'roadmap.levels.*.title' => ['required', 'string', 'min:3'],
+                    'roadmap.levels.*.duration' => ['required', 'string', 'min:2'],
+                    'roadmap.levels.*.skills' => ['required', 'array', 'min:1'],
+                    'roadmap.levels.*.reason' => ['required', 'string', 'min:5'],
+                ]);
+
+                if ($validator->fails()) {
+                    throw new RuntimeException('FORMAT_INVALID: '.implode('; ', $validator->errors()->all()), 422);
+                }
+            }
+        );
+
+        $analysis = $decoded['analysis'];
+        $rmData = $decoded['roadmap'];
+
+        return DB::transaction(function () use ($user, $survey, $analysis, $rmData) {
+            $survey->update(['analysis' => $analysis]);
+
+            $nextVersion = ((int) $user->roadmaps()->max('version')) + 1;
+
+            $roadmap = Roadmap::create([
+                'user_id' => $user->id,
+                'survey_id' => $survey->id,
+                'version' => $nextVersion,
+                'track_name' => trim((string) $rmData['track_name']),
+                'career_goal' => trim((string) $rmData['career_goal']),
+                'weekly_hours' => trim((string) $rmData['weekly_hours']),
+                'weekly_target_sessions' => (int) ($rmData['weekly_target_sessions'] ?? 3),
+                'total_weeks' => (int) ($rmData['total_weeks'] ?? 10),
+                'approved' => false,
+                'summary' => trim((string) $rmData['summary']),
+                'target_job_match' => $rmData['target_job_match'] ?? null,
+            ]);
+
+            foreach (array_values($rmData['levels']) as $idx => $lvl) {
+                RoadmapLevel::create([
+                    'roadmap_id' => $roadmap->id,
+                    'level' => $idx + 1,
+                    'title' => trim((string) $lvl['title']),
+                    'duration' => trim((string) $lvl['duration']),
+                    'skills' => array_values(array_map('strval', $lvl['skills'])),
+                    'status' => $idx === 0 ? 'in_progress' : 'locked',
+                    'koko_reason' => trim((string) $lvl['reason']),
+                ]);
+            }
+
+            return [
+                'analysis' => $analysis,
+                'roadmap' => $roadmap->load('levels'),
+            ];
+        });
+    }
+
+    /**
+     * @param  callable(array<string, mixed>): void  $validatorFn
+     * @return array<string, mixed>
+     */
+    private function callGeminiJsonWithRetry(
+        string $systemPrompt,
+        string $userPrompt,
+        float $temperature,
+        int $initialMaxTokens,
+        string $contextTag,
+        callable $validatorFn,
+    ): array {
+        $apiKey = trim((string) config('services.gemini_materi.api_key', ''));
+        $model = trim((string) config('services.gemini_materi.model', 'gemini-4-hydrogen'));
+        $timeout = max(90, (int) config('services.gemini_materi.timeout', 90));
+        $baseUrl = rtrim((string) config('services.gemini_materi.base_url', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+
+        if ($apiKey === '') {
+            Log::error('GEMINI_API_MATERI_KEY belum diatur di .env.', ['context' => $contextTag]);
+            throw new RuntimeException('Layanan AI belum dikonfigurasi di server.', 503);
+        }
+
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(180);
+        }
+
+        $endpoint = "{$baseUrl}/models/{$model}:generateContent";
+        $maxOutputTokens = $initialMaxTokens;
+
+        for ($attempt = 0; $attempt <= self::MAX_RETRIES; $attempt++) {
+            try {
+                // Guzzle 7: force_ip_resolve='v4' memaksa IPv4 (setara CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4)
+                $response = Http::withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(10)
+                    ->timeout($timeout)
+                    ->acceptJson()
+                    ->withHeaders([
+                        'x-goog-api-key' => $apiKey,
+                    ])
+                    ->post($endpoint, [
+                        'systemInstruction' => [
+                            'parts' => [['text' => $systemPrompt]],
+                        ],
+                        'contents' => [
+                            [
+                                'role' => 'user',
+                                'parts' => [['text' => $userPrompt]],
+                            ],
+                        ],
+                        'generationConfig' => [
+                            'temperature' => $temperature,
+                            'maxOutputTokens' => $maxOutputTokens,
+                            'responseMimeType' => 'application/json',
+                            'thinkingConfig' => [
+                                'thinkingLevel' => 'low',
+                            ],
+                        ],
+                    ]);
+            } catch (ConnectionException $e) {
+                Log::warning('Gemini Survey connection error', [
+                    'context' => $contextTag,
+                    'model' => $model,
+                    'attempt' => $attempt + 1,
+                    'error' => str_replace($apiKey, '[REDACTED]', $e->getMessage()),
+                ]);
+
+                if ($attempt < self::MAX_RETRIES) {
+                    sleep(min(15, 2 ** ($attempt + 1)));
+
+                    continue;
+                }
+
+                throw new RuntimeException('AI sedang sibuk, coba lagi.', 504, $e);
+            }
+
+            $status = $response->status();
+            $json = $response->json();
+            $finishReason = (string) data_get($json, 'candidates.0.finishReason', '');
+            $content = $this->extractNonThoughtText(is_array($json) ? $json : []);
+
+            Log::info('Gemini Survey raw response', [
+                'context' => $contextTag,
+                'model' => $model,
+                'attempt' => $attempt + 1,
+                'max_output_tokens' => $maxOutputTokens,
+                'status' => $status,
+                'finish_reason' => $finishReason,
+                'content_preview' => mb_substr($content, 0, 500),
+            ]);
+
+            $isRetryableHttp = $status === 429 || $status >= 500;
+            if ($isRetryableHttp) {
+                Log::warning('Gemini Survey transient HTTP error', [
+                    'context' => $contextTag,
+                    'model' => $model,
+                    'status' => $status,
+                    'attempt' => $attempt + 1,
+                    'detail' => str_replace($apiKey, '[REDACTED]', mb_substr($response->body(), 0, 240)),
+                ]);
+
+                if ($attempt < self::MAX_RETRIES) {
+                    $wait = (int) ($response->header('Retry-After') ?: (2 ** ($attempt + 1)));
+                    sleep(min(max($wait, 2), 15));
+
+                    continue;
+                }
+
+                throw new RuntimeException('AI sedang sibuk, coba lagi.', $status === 429 ? 429 : 503);
+            }
+
+            if ($response->failed()) {
+                Log::error('Gemini Survey non-retryable HTTP error', [
+                    'context' => $contextTag,
+                    'model' => $model,
+                    'status' => $status,
+                    'detail' => str_replace($apiKey, '[REDACTED]', mb_substr($response->body(), 0, 240)),
+                ]);
+
+                throw new RuntimeException('AI sedang sibuk, coba lagi.', 502);
+            }
+
+            if (strtoupper($finishReason) === 'MAX_TOKENS' && $attempt < self::MAX_RETRIES) {
+                $maxOutputTokens = min((int) round($maxOutputTokens * 1.6), 4096);
+
+                continue;
+            }
+
+            try {
+                $decoded = $this->extractAndDecodeJson($content);
+                $validatorFn($decoded);
+
+                return $decoded;
+            } catch (RuntimeException $e) {
+                Log::warning('Gemini Survey JSON parse/validation failed', [
+                    'context' => $contextTag,
+                    'attempt' => $attempt + 1,
+                    'finish_reason' => $finishReason,
+                    'error' => $e->getMessage(),
+                ]);
+
+                if ($attempt < self::MAX_RETRIES) {
+                    continue;
+                }
+
+                throw new RuntimeException('AI sedang sibuk, coba lagi.', 502);
+            }
+        }
+
+        throw new RuntimeException('AI sedang sibuk, coba lagi.', 503);
+    }
+
+    /**
+     * Ambil teks jawaban dari candidates[0].content.parts sambil melewati thought parts.
+     *
+     * @param  array<string, mixed>  $json
+     */
+    private function extractNonThoughtText(array $json): string
+    {
+        $parts = data_get($json, 'candidates.0.content.parts', []);
+        if (! is_array($parts)) {
+            return '';
+        }
+
+        $chunks = [];
+        foreach ($parts as $part) {
+            if (! is_array($part) || ($part['thought'] ?? false) === true) {
+                continue;
+            }
+            if (isset($part['text']) && is_string($part['text'])) {
+                $chunks[] = $part['text'];
+            }
+        }
+
+        return trim(implode('', $chunks));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function extractAndDecodeJson(string $rawContent): array
+    {
+        $cleaned = trim($rawContent);
+
+        if (preg_match('/```(?:json)?\s*(.*?)\s*```/is', $cleaned, $m) === 1) {
+            $cleaned = trim($m[1]);
+        }
+
+        $firstBrace = strpos($cleaned, '{');
+        $lastBrace = strrpos($cleaned, '}');
+        if ($firstBrace === false || $lastBrace === false || $lastBrace <= $firstBrace) {
+            throw new RuntimeException('Objek JSON tidak ditemukan di respons.', 502);
+        }
+
+        $jsonSlice = substr($cleaned, $firstBrace, $lastBrace - $firstBrace + 1);
+        $jsonSlice = (string) preg_replace('/,\s*([}\]])/', '$1', $jsonSlice);
+
+        $decoded = json_decode($jsonSlice, true);
+        if (! is_array($decoded)) {
+            throw new RuntimeException('JSON decode gagal: '.json_last_error_msg(), 502);
+        }
+
+        return $decoded;
+    }
+}

@@ -1,13 +1,69 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { surveyService } from '../../services/surveyService';
+import { placementService } from '../../services/placementService';
 import { useApp } from '../../context/AppContext';
 import ChatBubble from '../../components/ChatBubble';
 import Button from '../../components/Button';
+import Badge from '../../components/Badge';
 import Mascot from '../../components/Mascot';
 import { LoadingState, ErrorState, PixelCelebration } from '../../components/StateFeedback';
 
-const TOTAL_QUESTIONS = 6;
+/**
+ * Survei statis (dikerjakan KODE — tidak memanggil Gemini).
+ * Setelah 5 pertanyaan dasar, user memilih materi, level, dan (jika perlu) tes penempatan,
+ * lalu BARU memanggil Gemini di Langkah 6 untuk menyusun roadmap 5 level.
+ */
+const STATIC_SURVEY_QUESTIONS = [
+  {
+    id: 'background',
+    question: 'Halo! Aku Sky. Biar rencana belajarmu pas, statusmu saat ini apa?',
+    type: 'single',
+    options: ['Siswa SMK', 'Siswa SMA', 'Fresh Graduate', 'Pencari Kerja'],
+    mood: 'greeting',
+  },
+  {
+    id: 'major',
+    question: 'Jurusan atau latar belakang bidang yang pernah kamu pelajari apa?',
+    type: 'text',
+    placeholder: 'Contoh: RPL, TKJ, IPA, Akuntansi, Manajemen, atau Umum',
+    mood: 'thinking',
+  },
+  {
+    id: 'current_skills',
+    question: 'Keterampilan apa yang sudah kamu kenal sejauh ini? (boleh pilih lebih dari satu)',
+    type: 'multiple',
+    options: [
+      'Belum ada, mulai dari nol',
+      'Dasar komputer & Office',
+      'HTML / CSS dasar',
+      'Desain grafis / Canva',
+      'Komunikasi & kerja tim',
+      'Bahasa Inggris dasar',
+    ],
+    mood: 'menunjuk',
+  },
+  {
+    id: 'career_goal',
+    question: 'Target karier atau pekerjaan apa yang ingin kamu capai dalam 3–6 bulan ke depan?',
+    type: 'text',
+    placeholder: 'Contoh: Junior Web Developer, Staff Admin Digital, Desainer Konten',
+    mood: 'happy',
+  },
+  {
+    id: 'weekly_hours',
+    question: 'Berapa jam waktu belajar yang realistis bisa kamu luangkan tiap minggu?',
+    type: 'single',
+    options: ['3–5 jam / minggu', '6–10 jam / minggu', 'Lebih dari 10 jam / minggu'],
+    mood: 'greeting',
+  },
+];
+
+const LEVEL_CHOICES = [
+  { value: 'pemula', label: 'Pemula (Fundamental)' },
+  { value: 'intermediate', label: 'Intermediate (Medium)' },
+  { value: 'expert', label: 'Expert' },
+];
 
 function normalizeRoadmapForFrontend(apiRoadmap) {
   if (!apiRoadmap) return null;
@@ -23,155 +79,333 @@ function normalizeRoadmapForFrontend(apiRoadmap) {
     summary: apiRoadmap.summary || '',
     targetJobMatch: apiRoadmap.target_job_match || apiRoadmap.targetJobMatch || null,
     createdAt: apiRoadmap.created_at || new Date().toISOString(),
-    levels: (apiRoadmap.levels || []).map((lvl) => ({
-      id: lvl.id,
-      dbId: lvl.id,
-      level: lvl.level,
-      title: lvl.title,
-      duration: lvl.duration,
-      skills: Array.isArray(lvl.skills) ? lvl.skills : [],
-      status: lvl.status || (lvl.level === 1 ? 'in_progress' : 'locked'),
-      kokoReason: lvl.koko_reason || lvl.kokoReason || '',
-    })),
+    levels: (apiRoadmap.levels || []).map((lvl) => {
+      const rawSkills = lvl.target_skills || lvl.targetSkills || lvl.skills;
+      const skills = Array.isArray(rawSkills) ? rawSkills : [];
+      return {
+        id: lvl.id,
+        dbId: lvl.id,
+        level: lvl.level,
+        title: lvl.title,
+        weeks: lvl.weeks,
+        duration: lvl.duration || (lvl.weeks ? `${lvl.weeks} minggu` : ''),
+        description: lvl.description || '',
+        skills,
+        targetSkills: skills,
+        status: lvl.status || (lvl.level === 1 ? 'in_progress' : 'locked'),
+        kokoReason: lvl.koko_reason || lvl.kokoReason || '',
+      };
+    }),
   };
 }
 
+/**
+ * Fase alur (sesuai spesifikasi):
+ * - 'survey'         : Langkah 1a — 5 pertanyaan survei statis
+ * - 'pick_field'     : Langkah 1b — pilih materi lewat tombol pilihan
+ * - 'pick_level'     : Langkah 2/3 — pilih level (Pemula / Intermediate / Expert)
+ * - 'ask_prog_basic' : Langkah 3 — khusus Pemula pada materi butuh pemrograman: "Sudah tahu dasar pemrograman?"
+ * - 'consent_basic'  : Langkah 4 — Pemula belum tahu: Sky jelaskan alasan, minta persetujuan Dasar Pemrograman
+ * - 'offer_proof'    : Langkah 4b — Pemula menolak: tawarkan "Ikut tes untuk membuktikan"
+ * - 'placement_test' : Tes penempatan maks 5 soal (lulus >= 4, tanpa tes ulang)
+ * - 'test_result'    : Tampilkan hasil tes ramah -> tombol lanjut ke Langkah 6
+ * - 'generating'     : Langkah 6 — Panggil Gemini buat roadmap 5 level
+ * - 'done'           : Selesai, arahkan ke /roadmap
+ */
 export default function SurveyChat() {
   const { saveSurveyAndRoadmap } = useApp();
   const navigate = useNavigate();
 
-  const [currentStep, setCurrentStep] = useState(1);
-  const [currentQuestion, setCurrentQuestion] = useState(null);
-  const [loadingInit, setLoadingInit] = useState(true);
-  const [error, setError] = useState('');
-  const [failedAction, setFailedAction] = useState(null); // { kind: 'question', step, history } | { kind: 'submit', history }
-
-  const [messages, setMessages] = useState([]);
-  const [history, setHistory] = useState([]); // [{ step, question, answer }]
-  const [isTyping, setIsTyping] = useState(false);
+  const [phase, setPhase] = useState('survey');
+  const [surveyIdx, setSurveyIdx] = useState(0);
+  const [answers, setAnswers] = useState([]); // [{ step, question, answer }]
+  const [messages, setMessages] = useState([
+    {
+      id: 'ai-q0',
+      sender: 'ai',
+      text: STATIC_SURVEY_QUESTIONS[0].question,
+      mood: STATIC_SURVEY_QUESTIONS[0].mood,
+    },
+  ]);
 
   const [textInput, setTextInput] = useState('');
   const [multiSelected, setMultiSelected] = useState([]);
 
+  // Data materi, level, dan tes
+  const [fields, setFields] = useState([]);
+  const [loadingFields, setLoadingFields] = useState(false);
+  const [selectedField, setSelectedField] = useState(null); // { field, requires_programming }
+
+  const [testCategory, setTestCategory] = useState(null); // 'programming_basic' | 'intermediate' | 'expert'
+  const [testQuestions, setTestQuestions] = useState([]);
+  const [testIdx, setTestIdx] = useState(0);
+  const [testAnswers, setTestAnswers] = useState([]); // [{ question_id, selected_index }]
+  const [testResult, setTestResult] = useState(null);
+  const [loadingTest, setLoadingTest] = useState(false);
+
+  const [pendingPlacement, setPendingPlacement] = useState(null);
   const [submitting, setSubmitting] = useState(false);
-  const [finished, setFinished] = useState(false);
+  const [error, setError] = useState('');
   const [celebrating, setCelebrating] = useState(false);
 
   const chatEndRef = useRef(null);
 
-  const fetchQuestionFromHermes = async (step, hist, isInitial = false) => {
-    if (isInitial) setLoadingInit(true);
-    else setIsTyping(true);
-    setError('');
-    setFailedAction(null);
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [messages, phase, testIdx, loadingTest, submitting]);
 
+  const pushMsg = (sender, text, mood = 'greeting') => {
+    setMessages((prev) => [
+      ...prev,
+      { id: `${sender}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, sender, text, mood },
+    ]);
+  };
+
+  // --- LANGKAH 1a: Survei statis ---
+  const handleSurveyAnswer = async (value, displayText) => {
+    const q = STATIC_SURVEY_QUESTIONS[surveyIdx];
+    const nextAnswers = [...answers, { step: surveyIdx + 1, question: q.question, answer: value }];
+    setAnswers(nextAnswers);
+    pushMsg('user', displayText);
+    setTextInput('');
+    setMultiSelected([]);
+
+    const nextIdx = surveyIdx + 1;
+    if (nextIdx < STATIC_SURVEY_QUESTIONS.length) {
+      setSurveyIdx(nextIdx);
+      pushMsg('ai', STATIC_SURVEY_QUESTIONS[nextIdx].question, STATIC_SURVEY_QUESTIONS[nextIdx].mood);
+      return;
+    }
+
+    // Masuk Langkah 1b: ambil daftar pilihan materi dari backend
+    setPhase('pick_field');
+    setLoadingFields(true);
+    setError('');
     try {
-      const q = await surveyService.getNextQuestion(step, hist);
-      setCurrentQuestion(q);
-      setCurrentStep(step);
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `ai-${step}-${Date.now()}`,
-          sender: 'ai',
-          text: q.question,
-          mood: q.mood || 'greeting',
-        },
-      ]);
+      const list = await placementService.getFields();
+      setFields(list);
+      pushMsg(
+        'ai',
+        'Mantap! Sekarang pilih materi atau bidang yang ingin kamu pelajari lewat tombol di bawah ya.',
+        'menunjuk'
+      );
     } catch (err) {
-      setError(err.message || 'Gagal memuat pertanyaan dari Hermes AI.');
-      setFailedAction({ kind: 'question', step, history: hist, isInitial });
+      setError(err.message || 'Gagal memuat daftar pilihan materi.');
     } finally {
-      setLoadingInit(false);
-      setIsTyping(false);
+      setLoadingFields(false);
     }
   };
 
-  const submitAllToHermes = async (finalHistory) => {
-    setIsTyping(true);
-    setSubmitting(true);
+  // --- LANGKAH 1b & 2: Pilih materi + cek butuh pemrograman ---
+  const handlePickField = (fieldObj) => {
+    setSelectedField(fieldObj);
+    pushMsg('user', fieldObj.field);
+    setPhase('pick_level');
+
+    if (fieldObj.requires_programming) {
+      pushMsg(
+        'ai',
+        `Oke, bidang "${fieldObj.field}" membutuhkan pemahaman pemrograman. Kamu ingin mulai dari level apa?`,
+        'thinking'
+      );
+    } else {
+      pushMsg(
+        'ai',
+        `Sip! Bidang "${fieldObj.field}" tidak membutuhkan dasar pemrograman. Kamu ingin mulai dari level apa?`,
+        'happy'
+      );
+    }
+  };
+
+  // --- LANGKAH 2 & 3: Pilih Level ---
+  const handlePickLevel = async (levelChoice) => {
+    pushMsg('user', levelChoice.label);
+
+    // Jika materi TIDAK butuh pemrograman -> langsung ke Langkah 6 (tanpa pertanyaan/tes dasar pemrograman)
+    if (!selectedField?.requires_programming) {
+      await triggerGenerateRoadmap({
+        selected_field: selectedField.field,
+        requires_programming: false,
+        assigned_level: levelChoice.value,
+        include_programming_basic: false,
+        note: 'Materi tidak membutuhkan pemrograman; langsung sesuai level pilihan user.',
+      });
+      return;
+    }
+
+    // Materi BUTUH pemrograman:
+    if (levelChoice.value === 'pemula') {
+      setPhase('ask_prog_basic');
+      pushMsg('ai', 'Sudah tahu dasar pemrograman sebelumnya?', 'thinking');
+      return;
+    }
+
+    // Intermediate atau Expert -> ikut tes (maks 5 soal, lulus >= 4)
+    await startPlacementTest(levelChoice.value);
+  };
+
+  // --- LANGKAH 3 & 4: Pemula -> Sudah tahu dasar pemrograman? ---
+  const handleKnowProgramming = async (knows) => {
+    pushMsg('user', knows ? 'Sudah tahu' : 'Belum tahu');
+
+    if (knows) {
+      // Langkah 5: Pemula sudah tahu -> langsung ke Langkah 6
+      await triggerGenerateRoadmap({
+        selected_field: selectedField.field,
+        requires_programming: true,
+        assigned_level: 'pemula',
+        include_programming_basic: false,
+        note: 'Pemula sudah mengetahui dasar pemrograman.',
+      });
+      return;
+    }
+
+    // Langkah 4: Pemula belum tahu -> Sky jelaskan alasan & minta persetujuan Dasar Pemrograman
+    setPhase('consent_basic');
+    pushMsg(
+      'ai',
+      `Karena "${selectedField.field}" memakai konsep kode, belajar Dasar Pemrograman dulu akan membuatmu jauh lebih mudah memahami materi utamanya tanpa bingung. Setuju kalau Dasar Pemrograman kita masukkan di awal roadmap-mu?`,
+      'greeting'
+    );
+  };
+
+  const handleConsentBasic = async (agreed) => {
+    pushMsg('user', agreed ? 'Setuju, mulai dari Dasar Pemrograman' : 'Tidak, aku mau langsung materi utama');
+
+    if (agreed) {
+      await triggerGenerateRoadmap({
+        selected_field: selectedField.field,
+        requires_programming: true,
+        assigned_level: 'pemula',
+        include_programming_basic: true,
+        note: 'Pemula menyetujui belajar Dasar Pemrograman di awal roadmap.',
+      });
+      return;
+    }
+
+    // Menolak -> tampilkan pilihan "Ikut tes untuk membuktikan"
+    setPhase('offer_proof');
+    pushMsg(
+      'ai',
+      'Tidak masalah! Supaya kita yakin kamu siap melewati Dasar Pemrograman, kamu bisa ikut tes singkat (maksimal 5 soal, lulus jika benar minimal 4).',
+      'menunjuk'
+    );
+  };
+
+  // --- MULAI TES PENEMPATAN (100% KODE, TANPA GEMINI) ---
+  const startPlacementTest = async (category) => {
+    setLoadingTest(true);
     setError('');
-    setFailedAction(null);
+    setTestCategory(category);
+    setTestIdx(0);
+    setTestAnswers([]);
+    setTestResult(null);
 
     try {
-      const res = await surveyService.submitSurvey(finalHistory);
+      const qs = await placementService.getQuestions({
+        category,
+        field: selectedField?.field,
+      });
+
+      if (!qs || qs.length === 0) {
+        // Jika admin belum mengisi soal untuk kategori ini, lanjut langsung dengan catatan jelas
+        pushMsg(
+          'ai',
+          'Soal tes belum disiapkan admin untuk kategori ini, jadi kita langsung susun roadmap-mu ya!',
+          'greeting'
+        );
+        await triggerGenerateRoadmap({
+          selected_field: selectedField.field,
+          requires_programming: true,
+          assigned_level: category === 'programming_basic' ? 'pemula' : category,
+          include_programming_basic: false,
+          note: 'Soal tes belum tersedia di bank soal admin.',
+        });
+        return;
+      }
+
+      setTestQuestions(qs);
+      setPhase('placement_test');
+      const labelCat =
+        category === 'programming_basic'
+          ? 'Tes Dasar Pemrograman'
+          : category === 'intermediate'
+            ? 'Tes Penempatan Intermediate'
+            : 'Tes Penempatan Expert';
+      pushMsg(
+        'ai',
+        `${labelCat} dimulai (${qs.length} soal, lulus jika benar minimal 4). Jawab santai ya — tidak ada tes ulang.`,
+        'menunjuk'
+      );
+    } catch (err) {
+      setError(err.message || 'Gagal memuat soal tes penempatan.');
+    } finally {
+      setLoadingTest(false);
+    }
+  };
+
+  const handleAnswerTestQuestion = async (optionIdx) => {
+    const q = testQuestions[testIdx];
+    if (!q || loadingTest) return;
+
+    const nextAnswers = [...testAnswers, { question_id: q.id, selected_index: optionIdx }];
+    setTestAnswers(nextAnswers);
+
+    if (testIdx + 1 < testQuestions.length) {
+      setTestIdx(testIdx + 1);
+      return;
+    }
+
+    // Semua soal terjawab -> nilai di server (tidak ada tes berulang)
+    setLoadingTest(true);
+    setError('');
+    try {
+      const result = await placementService.evaluate({
+        field: selectedField.field,
+        category: testCategory,
+        answers: nextAnswers,
+      });
+      setTestResult(result);
+      setPhase('test_result');
+      pushMsg('ai', result.friendly_message, result.passed ? 'cheering' : 'greeting');
+    } catch (err) {
+      setError(err.message || 'Gagal menilai hasil tes.');
+    } finally {
+      setLoadingTest(false);
+    }
+  };
+
+  // --- LANGKAH 6: BARU PANGGIL GEMINI UNTUK MEMBUAT ROADMAP ---
+  const triggerGenerateRoadmap = async (placementPayload) => {
+    setPendingPlacement(placementPayload);
+    setPhase('generating');
+    setSubmitting(true);
+    setError('');
+
+    pushMsg(
+      'ai',
+      'Semua data sudah lengkap! Sekarang Sky memanggil AI untuk menyusun roadmap 5 level khusus buatmu...',
+      'thinking'
+    );
+
+    try {
+      const res = await surveyService.submitSurvey(answers, placementPayload);
       const formattedRoadmap = normalizeRoadmapForFrontend(res.roadmap);
       const summaryText =
         res.analysis?.summary ||
-        'Survei selesai dianalisis! Sky sudah menyusun roadmap 5 level khusus sesuai jawabanmu.';
+        'Roadmap 5 level selesai disusun! Yuk tinjau dulu sebelum kamu mulai belajar.';
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: 'ai-done',
-          sender: 'ai',
-          mood: 'cheering',
-          text: summaryText,
-        },
-      ]);
-
+      pushMsg('ai', summaryText, 'cheering');
       saveSurveyAndRoadmap(res.surveyRecord, formattedRoadmap);
-      setFinished(true);
+      setPhase('done');
       setCelebrating(true);
       setTimeout(() => {
         navigate('/roadmap');
       }, 1500);
     } catch (err) {
-      setError(err.message || 'Gagal menganalisis hasil survei lewat Hermes AI.');
-      setFailedAction({ kind: 'submit', history: finalHistory });
+      setError(err.message || 'AI sedang sibuk, coba lagi.');
     } finally {
-      setIsTyping(false);
       setSubmitting(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchQuestionFromHermes(1, [], true);
-  }, []);
-
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }, [messages, isTyping]);
-
-  const answeredTotal = Math.min(history.length, TOTAL_QUESTIONS);
-  const progressRatio = answeredTotal / TOTAL_QUESTIONS;
-  const progressPercent = Math.round(progressRatio * 100);
-
-  const advanceSurvey = async (value, displayText) => {
-    if (!currentQuestion || isTyping || submitting || finished) return;
-
-    const entry = {
-      step: currentStep,
-      question: currentQuestion.question,
-      answer: value,
-    };
-    const nextHistory = [...history, entry];
-
-    setHistory(nextHistory);
-    setMessages((prev) => [
-      ...prev,
-      { id: `usr-${currentStep}-${Date.now()}`, sender: 'user', text: displayText },
-    ]);
-    setTextInput('');
-    setMultiSelected([]);
-    setCurrentQuestion(null);
-
-    if (currentStep < TOTAL_QUESTIONS) {
-      await fetchQuestionFromHermes(currentStep + 1, nextHistory, false);
-    } else {
-      await submitAllToHermes(nextHistory);
-    }
-  };
-
-  const handleRetry = () => {
-    if (!failedAction) {
-      fetchQuestionFromHermes(1, [], true);
-      return;
-    }
-    if (failedAction.kind === 'question') {
-      fetchQuestionFromHermes(failedAction.step, failedAction.history, failedAction.isInitial);
-    } else if (failedAction.kind === 'submit') {
-      submitAllToHermes(failedAction.history);
     }
   };
 
@@ -181,19 +415,35 @@ export default function SurveyChat() {
     );
   };
 
-  if (loadingInit) {
-    return <LoadingState message="Sky sedang menghubungi Hermes AI untuk menyiapkan pertanyaan pertama..." />;
-  }
+  // Hitung progres keseluruhan alur (6 tahap alur)
+  const stepMap = {
+    survey: Math.min(4, surveyIdx + 1),
+    pick_field: 5,
+    pick_level: 5,
+    ask_prog_basic: 5,
+    consent_basic: 5,
+    offer_proof: 5,
+    placement_test: 5,
+    test_result: 5,
+    generating: 6,
+    done: 6,
+  };
+  const currentProgressStep = stepMap[phase] || 1;
+  const progressRatio = currentProgressStep / 6;
+  const progressPercent = Math.round(progressRatio * 100);
+
+  const activeSurveyQ = STATIC_SURVEY_QUESTIONS[surveyIdx];
+  const activeTestQ = testQuestions[testIdx];
 
   return (
     <div className="space-y-4">
       <PixelCelebration active={celebrating} />
 
-      {/* Progress Bar Survei */}
+      {/* Progress Bar */}
       <div className="y2k-panel p-4 space-y-2">
         <div className="flex items-center justify-between text-xs sm:text-sm">
           <span className="font-semibold tabular-nums" style={{ color: 'var(--stapler-ink)' }}>
-            Progres survei AI: {answeredTotal} dari {TOTAL_QUESTIONS} pertanyaan
+            Alur Survei & Penempatan Level ({currentProgressStep} / 6)
           </span>
           <span className="font-pixel text-base tabular-nums" style={{ color: 'var(--folder-sky-ink)' }}>
             {progressPercent}%
@@ -204,45 +454,69 @@ export default function SurveyChat() {
         </div>
       </div>
 
-      {/* Area Chat */}
+      {/* Area Chat Sky */}
       <div
-        className="y2k-subpanel p-4 sm:p-5 h-[360px] sm:h-[400px] overflow-y-auto space-y-3.5"
+        className="y2k-subpanel p-4 sm:p-5 h-[320px] sm:h-[360px] overflow-y-auto space-y-3.5"
         data-lenis-prevent
         aria-live="polite"
       >
         {messages.map((msg) => (
           <ChatBubble key={msg.id} sender={msg.sender} text={msg.text} mood={msg.mood} />
         ))}
-        {isTyping && (
+        {(submitting || loadingTest || loadingFields) && (
           <ChatBubble
             sender="ai"
             isTyping
-            text={submitting ? 'Sky sedang menganalisis jawabanmu dan menyusun roadmap 5 level...' : undefined}
+            text={
+              submitting
+                ? 'Sky sedang menyusun roadmap 5 level lewat Gemini...'
+                : 'Sebentar ya, Sky sedang menyiapkan...'
+            }
           />
         )}
         <div ref={chatEndRef} />
       </div>
 
-      {/* Error State tanpa fallback palsu + tombol Coba Lagi */}
-      {error && <ErrorState message={error} onRetry={handleRetry} />}
+      {/* Error State dengan tombol Coba Lagi anti-double-click */}
+      {error && (
+        <ErrorState
+          message={error}
+          retrying={submitting || loadingFields || loadingTest}
+          onRetry={() => {
+            if (phase === 'generating' && pendingPlacement) {
+              triggerGenerateRoadmap(pendingPlacement);
+            } else if (phase === 'pick_field') {
+              setLoadingFields(true);
+              setError('');
+              placementService
+                .getFields()
+                .then(setFields)
+                .catch((err) => setError(err.message || 'Gagal memuat daftar materi.'))
+                .finally(() => setLoadingFields(false));
+            } else if (testCategory) {
+              startPlacementTest(testCategory);
+            }
+          }}
+        />
+      )}
 
-      {/* Area Input Jawaban */}
-      {!finished && !error && currentQuestion && !isTyping && (
+      {/* LANGKAH 1a: Survei Statis */}
+      {phase === 'survey' && activeSurveyQ && (
         <div className="y2k-panel p-4 space-y-3">
           <div className="text-xs font-semibold" style={{ color: 'var(--pencil-tertiary)' }}>
-            {currentQuestion.type === 'single' && 'Pilih salah satu jawaban'}
-            {currentQuestion.type === 'multiple' && 'Pilih satu atau lebih jawaban'}
-            {currentQuestion.type === 'text' && 'Ketik jawaban singkatmu'}
+            {activeSurveyQ.type === 'single' && 'Pilih salah satu jawaban'}
+            {activeSurveyQ.type === 'multiple' && 'Pilih satu atau lebih jawaban'}
+            {activeSurveyQ.type === 'text' && 'Ketik jawaban singkatmu'}
           </div>
 
-          {currentQuestion.type === 'single' && (
+          {activeSurveyQ.type === 'single' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {(currentQuestion.options || []).map((opt) => (
+              {activeSurveyQ.options.map((opt) => (
                 <Button
                   key={opt}
                   variant="ghost"
                   className="justify-start text-left"
-                  onClick={() => advanceSurvey(opt, opt)}
+                  onClick={() => handleSurveyAnswer(opt, opt)}
                 >
                   {opt}
                 </Button>
@@ -250,10 +524,10 @@ export default function SurveyChat() {
             </div>
           )}
 
-          {currentQuestion.type === 'multiple' && (
+          {activeSurveyQ.type === 'multiple' && (
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {(currentQuestion.options || []).map((opt) => {
+                {activeSurveyQ.options.map((opt) => {
                   const selected = multiSelected.includes(opt);
                   return (
                     <button
@@ -274,7 +548,7 @@ export default function SurveyChat() {
                               boxShadow: '0 0 0 1px var(--hairline-default)',
                             }
                       }
-                      className="min-h-[44px] text-left px-3.5 py-2.5 rounded-[8px] text-sm font-medium flex items-center gap-2.5 transition-[background-color,transform] duration-150 cursor-pointer active:scale-[0.98]"
+                      className="min-h-[44px] text-left px-3.5 py-2.5 rounded-[8px] text-sm font-medium flex items-center gap-2.5 cursor-pointer"
                     >
                       <span
                         style={{
@@ -293,19 +567,19 @@ export default function SurveyChat() {
               <Button
                 variant="primary"
                 disabled={multiSelected.length === 0}
-                onClick={() => advanceSurvey(multiSelected, multiSelected.join(', '))}
+                onClick={() => handleSurveyAnswer(multiSelected, multiSelected.join(', '))}
               >
                 Kirim Pilihan ({multiSelected.length})
               </Button>
             </div>
           )}
 
-          {currentQuestion.type === 'text' && (
+          {activeSurveyQ.type === 'text' && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!textInput.trim()) return;
-                advanceSurvey(textInput.trim(), textInput.trim());
+                handleSurveyAnswer(textInput.trim(), textInput.trim());
               }}
               className="flex flex-col sm:flex-row gap-2.5"
             >
@@ -313,7 +587,7 @@ export default function SurveyChat() {
                 type="text"
                 value={textInput}
                 onChange={(e) => setTextInput(e.target.value)}
-                placeholder={currentQuestion.placeholder || 'Ketik jawaban singkatmu...'}
+                placeholder={activeSurveyQ.placeholder}
                 className="y2k-input flex-1"
                 autoFocus
               />
@@ -325,7 +599,175 @@ export default function SurveyChat() {
         </div>
       )}
 
-      {finished && (
+      {/* LANGKAH 1b: Pilih Materi */}
+      {phase === 'pick_field' && !loadingFields && !error && (
+        <div className="y2k-panel p-4 space-y-3">
+          <div className="text-xs font-semibold" style={{ color: 'var(--pencil-tertiary)' }}>
+            Pilih materi yang ingin kamu pelajari:
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {fields.map((item) => (
+              <Button
+                key={item.field}
+                variant="ghost"
+                className="justify-between text-left"
+                onClick={() => handlePickField(item)}
+              >
+                <span>{item.field}</span>
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* LANGKAH 2/3: Pilih Level */}
+      {phase === 'pick_level' && (
+        <div className="y2k-panel p-4 space-y-3">
+          <div className="text-xs font-semibold" style={{ color: 'var(--pencil-tertiary)' }}>
+            Pilih level awalmu untuk {selectedField?.field}:
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {LEVEL_CHOICES.map((lvl) => (
+              <Button key={lvl.value} variant="ghost" onClick={() => handlePickLevel(lvl)}>
+                {lvl.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* LANGKAH 3: Pemula -> Sudah tahu dasar pemrograman? */}
+      {phase === 'ask_prog_basic' && (
+        <div className="y2k-panel p-4 space-y-3">
+          <div className="text-xs font-semibold" style={{ color: 'var(--pencil-tertiary)' }}>
+            Pilih jawaban yang paling jujur — tidak ada jawaban salah:
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            <Button variant="primary" onClick={() => handleKnowProgramming(true)}>
+              Sudah tahu dasar pemrograman
+            </Button>
+            <Button variant="ghost" onClick={() => handleKnowProgramming(false)}>
+              Belum tahu dasar pemrograman
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* LANGKAH 4: Persetujuan belajar Dasar Pemrograman */}
+      {phase === 'consent_basic' && (
+        <div className="y2k-panel p-4 space-y-3">
+          <div className="text-xs font-semibold" style={{ color: 'var(--pencil-tertiary)' }}>
+            Keputusan ada di tanganmu:
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            <Button variant="primary" onClick={() => handleConsentBasic(true)}>
+              Setuju, masukkan Dasar Pemrograman
+            </Button>
+            <Button variant="ghost" onClick={() => handleConsentBasic(false)}>
+              Menolak (lewati Dasar Pemrograman)
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* LANGKAH 4b: Pemula menolak -> Ikut tes untuk membuktikan */}
+      {phase === 'offer_proof' && (
+        <div className="y2k-panel p-4 space-y-3">
+          <div className="flex flex-wrap gap-2.5">
+            <Button
+              variant="primary"
+              loading={loadingTest}
+              disabled={loadingTest}
+              onClick={() => startPlacementTest('programming_basic')}
+            >
+              Ikut tes untuk membuktikan
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={loadingTest}
+              onClick={() => handleConsentBasic(true)}
+            >
+              Oke, masukkan Dasar Pemrograman saja
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* TES PENEMPATAN (Maks 5 soal, lulus >= 4, tanpa tes ulang) */}
+      {phase === 'placement_test' && activeTestQ && (
+        <div className="y2k-panel p-4 sm:p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <Badge tone="butter" className="tabular-nums">
+              Soal {testIdx + 1} dari {testQuestions.length}
+            </Badge>
+            <span className="text-xs" style={{ color: 'var(--pencil-tertiary)' }}>
+              Syarat lulus: minimal 4 jawaban benar
+            </span>
+          </div>
+
+          <p className="text-sm sm:text-base font-semibold m-0" style={{ color: 'var(--stapler-ink)' }}>
+            {activeTestQ.question}
+          </p>
+
+          <div className="grid grid-cols-1 gap-2">
+            {(activeTestQ.options || []).map((opt, idx) => (
+              <Button
+                key={idx}
+                variant="ghost"
+                className="justify-start text-left"
+                disabled={loadingTest}
+                onClick={() => handleAnswerTestQuestion(idx)}
+              >
+                {`${String.fromCharCode(65 + idx)}. ${opt}`}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* HASIL TES (Ramah, tanpa tes ulang) -> Lanjut ke Langkah 6 */}
+      {phase === 'test_result' && testResult && (
+        <div
+          className="y2k-panel p-4 sm:p-5 space-y-3"
+          style={{
+            backgroundColor: testResult.passed ? 'var(--stamp-mint-bg)' : 'var(--butter-tint, #FFF8DC)',
+          }}
+        >
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <Badge tone={testResult.passed ? 'mint' : 'butter'} className="tabular-nums">
+              Skor: {testResult.score} / {testResult.total} ({testResult.passed ? 'Lulus' : 'Kuatkan Dasar'})
+            </Badge>
+            <Badge tone="blue">Level Roadmap: {testResult.assigned_level}</Badge>
+          </div>
+          <p className="text-sm m-0" style={{ color: 'var(--stapler-ink)' }}>
+            {testResult.friendly_message}
+          </p>
+          <Button
+            variant="primary"
+            disabled={submitting}
+            loading={submitting}
+            onClick={() =>
+              triggerGenerateRoadmap({
+                selected_field: selectedField.field,
+                requires_programming: true,
+                assigned_level: testResult.assigned_level,
+                include_programming_basic: testResult.include_programming_basic,
+                note: testResult.friendly_message,
+              })
+            }
+          >
+            Susun Roadmap 5 Level dengan Sky
+          </Button>
+        </div>
+      )}
+
+      {/* LOADING LANGKAH 6 */}
+      {phase === 'generating' && !error && (
+        <LoadingState message="Sky sedang menyusun roadmap 5 level sesuai hasil survei dan levelmu..." />
+      )}
+
+      {/* SELESAI */}
+      {phase === 'done' && (
         <div
           className="p-4 rounded-[10px] flex items-center justify-between gap-3 flex-wrap"
           style={{
@@ -336,7 +778,7 @@ export default function SurveyChat() {
           <div className="flex items-center gap-3">
             <Mascot mood="cheering" size={48} />
             <span className="text-sm font-semibold" style={{ color: 'var(--stamp-mint-ink)' }}>
-              Survei selesai dianalisis! Mengarahkan ke Tahap 2 (Roadmap 5 Level)...
+              Roadmap 5 level siap! Mengarahkan ke Tahap 2 (Roadmap)...
             </span>
           </div>
           <Button variant="primary" size="sm" onClick={() => navigate('/roadmap')}>

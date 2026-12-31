@@ -20,10 +20,13 @@ export const materialService = {
   },
 
   /**
-   * Mulai generate video pembelajaran Sky (Hermes + FLUX + Gemini TTS) via queue jika belum ter-cache.
+   * Mulai generate video pembelajaran Sky (Gemini + FLUX hemat kuota + Gemini TTS) via queue.
+   * Set force=true hanya jika ingin memperbarui cache versi lama.
    */
-  async generateLevelLesson(levelId) {
-    const { data } = await apiClient.post(`/roadmap-levels/${levelId}/lesson/generate`);
+  async generateLevelLesson(levelId, { force = false } = {}) {
+    const { data } = await apiClient.post(`/roadmap-levels/${levelId}/lesson/generate`, {
+      force,
+    });
     return data.data;
   },
 };

@@ -43,7 +43,7 @@ return new class extends Migration
                 $table->text('error_message')->nullable();
                 $table->timestamps();
 
-                $table->unique(['roadmap_level_lesson_id', 'order_index']);
+                $table->unique(['roadmap_level_lesson_id', 'order_index'], 'lesson_segment_order_unique');
             });
         }
     }

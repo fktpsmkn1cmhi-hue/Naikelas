@@ -52,12 +52,21 @@ export default function LevelVideoLessonPanel({ levelDbId, levelNumber, levelTit
     return () => clearInterval(timer);
   }, [hasValidDbId, lesson?.status, numericId]);
 
-  const handleGenerate = async () => {
-    if (!hasValidDbId) return;
+  const handleGenerate = async (force = false) => {
+    if (!hasValidDbId || triggering) return;
+    if (
+      force &&
+      !window.confirm(
+        'Buat ulang video level ini dengan naskah detail & editor kode? Ini akan memakai kuota AI sekali lagi lalu menyimpannya ke cache.'
+      )
+    ) {
+      return;
+    }
+
     setTriggering(true);
     setError('');
     try {
-      const data = await materialService.generateLevelLesson(numericId);
+      const data = await materialService.generateLevelLesson(numericId, { force });
       setLesson(data);
     } catch (err) {
       setError(err.message || 'Gagal memulai pembuatan video pembelajaran.');
@@ -75,11 +84,29 @@ export default function LevelVideoLessonPanel({ levelDbId, levelNumber, levelTit
   }
 
   if (error) {
-    return <ErrorState message={error} onRetry={() => fetchLesson(false)} />;
+    return <ErrorState message={error} onRetry={() => fetchLesson(false)} retrying={loading} />;
   }
 
   if (lesson?.status === 'ready' && lesson.segments?.length > 0) {
-    return <VideoMaterialPlayer material={lesson} />;
+    return (
+      <div className="space-y-2">
+        <VideoMaterialPlayer material={lesson} />
+        <div className="flex items-center justify-between flex-wrap gap-2 px-1">
+          <span className="text-xs" style={{ color: 'var(--pencil-tertiary)' }}>
+            Tersimpan di cache (tidak memanggil AI ulang saat halaman dibuka).
+          </span>
+          <button
+            type="button"
+            disabled={triggering}
+            onClick={() => handleGenerate(true)}
+            className="text-xs font-semibold underline bg-transparent border-0 cursor-pointer min-h-[44px] px-2"
+            style={{ color: 'var(--cobalt-ink)' }}
+          >
+            {triggering ? 'Menjadwalkan ulang...' : 'Perbarui Video dari Modul Terbaru'}
+          </button>
+        </div>
+      </div>
+    );
   }
 
   if (lesson?.status === 'processing') {
@@ -96,11 +123,11 @@ export default function LevelVideoLessonPanel({ levelDbId, levelNumber, levelTit
                   Sky sedang menyiapkan Video Level {levelNumber}
                 </h3>
                 <Badge tone="butter" className="tabular-nums">
-                  {total > 0 ? `${done}/${total} segmen jadi` : 'Menyusun naskah...'}
+                  {total > 0 ? `${done}/${total} segmen jadi` : 'Menyusun naskah detail...'}
                 </Badge>
               </div>
               <p className="text-xs sm:text-sm m-0" style={{ color: 'var(--graphite-secondary)' }}>
-                Hermes membuat naskah & ekspresi, FLUX menggambar ilustrasi pixel, dan Gemini TTS merekam suara Bahasa Indonesia. Hasil akan di-cache agar pemutaran berikutnya instan.
+                Gemini menyusun naskah detail dari isi modul, FLUX menggambar 1 ilustrasi per bab (kode langsung tampil sebagai editor), dan Gemini TTS merekam suara Bahasa Indonesia. Hasil akan disimpan di cache.
               </p>
             </div>
           </div>
@@ -130,7 +157,7 @@ export default function LevelVideoLessonPanel({ levelDbId, levelNumber, levelTit
             <p className="text-xs sm:text-sm m-0" style={{ color: 'var(--graphite-secondary)' }}>
               {lesson?.status === 'failed'
                 ? `Pembuatan sebelumnya sempat gagal: ${lesson.error_message || 'gangguan koneksi AI'}. Klik coba lagi untuk melanjutkan dari bagian yang belum jadi.`
-                : 'Belum dibuat untuk level ini. Klik tombol di samping agar Sky menyiapkan pelajaran video bersuara, ilustrasi pixel, dan subtitle (otomatis tersimpan di cache).'}
+                : 'Belum dibuat untuk level ini. Klik tombol di samping agar Sky menyiapkan pelajaran video detail (minimal 3 menit), ilustrasi pixel per bab, jendela editor kode, dan suara (tersimpan di cache).'}
             </p>
           </div>
         </div>
@@ -138,7 +165,8 @@ export default function LevelVideoLessonPanel({ levelDbId, levelNumber, levelTit
           variant="primary"
           size="md"
           loading={triggering}
-          onClick={handleGenerate}
+          disabled={triggering}
+          onClick={() => handleGenerate(false)}
           className="shrink-0"
         >
           {lesson?.status === 'failed' ? 'Lanjutkan / Coba Lagi' : 'Buat Video Pembelajaran'}

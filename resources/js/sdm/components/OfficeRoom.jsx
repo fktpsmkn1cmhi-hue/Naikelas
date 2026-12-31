@@ -742,13 +742,13 @@ export default function OfficeRoom() {
                         </div>
                     </button>
 
-                    {/* z:11 — Sky dashboard.png (664, 176, 104, 175) */}
+                    {/* z:11 — Sky dashboard.png (diperbesar agar lebih jelas di dashboard) */}
                     <button
                         type="button"
                         onClick={() => openPanel("chat")}
                         aria-label={`Sky: ${kokoSpeech} — klik untuk membuka chat`}
                         className="px-obj-btn"
-                        style={{ left: 664, top: 176, width: 104, height: 175, zIndex: 11 }}
+                        style={{ left: 622, top: 118, width: 168, height: 242, zIndex: 11 }}
                     >
                         <span className="px-tooltip">Chat Sky</span>
                         <img
@@ -759,10 +759,10 @@ export default function OfficeRoom() {
                         />
                     </button>
 
-                    {/* z:12 — balon.png (636, 84, 150, 77) */}
+                    {/* z:12 — balon.png (dinaikkan sedikit agar tidak menutupi kepala Sky) */}
                     <div
                         className="px-balon-wrap"
-                        style={{ left: 636, top: 84, width: 150, height: 77, zIndex: 12 }}
+                        style={{ left: 624, top: 38, width: 164, height: 78, zIndex: 12 }}
                         aria-hidden="true"
                     >
                         <img

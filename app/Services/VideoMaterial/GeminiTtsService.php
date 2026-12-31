@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\VideoMaterial;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
@@ -13,16 +15,19 @@ use RuntimeException;
  */
 class GeminiTtsService
 {
+    private const MAX_RETRIES = 3;
+
     public function generateAudio(string $text, int $materialId, int $orderIndex): string
     {
-        $apiKey = (string) config('services.gemini_tts.api_key');
-        $model = (string) config('services.gemini_tts.model', 'gemini-2.5-flash-preview-tts');
-        $voice = (string) config('services.gemini_tts.voice', 'Kore');
-        $timeout = (int) config('services.gemini_tts.timeout', 90);
+        $apiKey = trim((string) config('services.gemini_tts.api_key', ''));
+        $model = trim((string) config('services.gemini_tts.model', 'gemini-2.5-flash-preview-tts'));
+        $voice = trim((string) config('services.gemini_tts.voice', 'Kore'));
+        $timeout = max(90, (int) config('services.gemini_tts.timeout', 90));
         $baseUrl = rtrim((string) config('services.gemini_tts.base_url', 'https://generativelanguage.googleapis.com/v1beta'), '/');
 
         if ($apiKey === '') {
-            throw new RuntimeException('Konfigurasi GEMINI_TTS_API_KEY / GEMINI_API_KEY belum diisi di .env.', 500);
+            Log::error('GEMINI_TTS_API_KEY / GEMINI_API_KEY belum diisi di .env.');
+            throw new RuntimeException('Layanan suara AI belum dikonfigurasi di server.', 503);
         }
 
         $endpoint = "{$baseUrl}/models/{$model}:generateContent";
@@ -46,40 +51,59 @@ class GeminiTtsService
             ],
         ];
 
-        $maxAttempts = 3;
+        for ($attempt = 0; $attempt <= self::MAX_RETRIES; $attempt++) {
+            try {
+                $response = Http::withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(10)
+                    ->timeout($timeout)
+                    ->acceptJson()
+                    ->withHeaders([
+                        'x-goog-api-key' => $apiKey,
+                    ])
+                    ->post($endpoint, $payload);
+            } catch (ConnectionException $e) {
+                Log::warning('Gemini TTS connection error', [
+                    'model' => $model,
+                    'attempt' => $attempt + 1,
+                    'error' => str_replace($apiKey, '[REDACTED]', $e->getMessage()),
+                ]);
 
-        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
-            $response = Http::withOptions(['force_ip_resolve' => 'v4'])
-                ->connectTimeout(10)
-                ->withHeaders([
-                    'x-goog-api-key' => $apiKey,
-                ])
-                ->timeout($timeout)
-                ->acceptJson()
-                ->post($endpoint, $payload);
-
-            if ($response->status() === 429) {
-                if ($attempt < $maxAttempts) {
-                    $wait = (int) ($response->header('Retry-After') ?: (4 * $attempt));
-                    sleep(min(max($wait, 4), 25));
+                if ($attempt < self::MAX_RETRIES) {
+                    sleep(min(15, 2 ** ($attempt + 1)));
 
                     continue;
                 }
 
-                throw new RuntimeException('Gemini TTS terkena batas permintaan (HTTP 429).', 429);
+                throw new RuntimeException('AI sedang sibuk, coba lagi.', 504, $e);
+            }
+
+            $status = $response->status();
+            if ($status === 429 || $status >= 500) {
+                Log::warning('Gemini TTS transient HTTP error', [
+                    'model' => $model,
+                    'status' => $status,
+                    'attempt' => $attempt + 1,
+                    'detail' => str_replace($apiKey, '[REDACTED]', mb_substr($response->body(), 0, 240)),
+                ]);
+
+                if ($attempt < self::MAX_RETRIES) {
+                    $wait = (int) ($response->header('Retry-After') ?: (2 ** ($attempt + 1)));
+                    sleep(min(max($wait, 2), 15));
+
+                    continue;
+                }
+
+                throw new RuntimeException('AI sedang sibuk, coba lagi.', $status === 429 ? 429 : 503);
             }
 
             if ($response->failed()) {
-                if ($attempt < $maxAttempts && $response->serverError()) {
-                    sleep(2 * $attempt);
+                Log::error('Gemini TTS non-retryable HTTP error', [
+                    'model' => $model,
+                    'status' => $status,
+                    'detail' => str_replace($apiKey, '[REDACTED]', mb_substr($response->body(), 0, 240)),
+                ]);
 
-                    continue;
-                }
-
-                throw new RuntimeException(
-                    'Gemini TTS gagal (HTTP '.$response->status().'): '.mb_substr($response->body(), 0, 240),
-                    $response->status()
-                );
+                throw new RuntimeException('AI sedang sibuk, coba lagi.', 502);
             }
 
             $inlineData = data_get($response->json(), 'candidates.0.content.parts.0.inlineData');
@@ -87,15 +111,16 @@ class GeminiTtsService
             $mimeType = (string) data_get($inlineData, 'mimeType', 'audio/wav');
 
             if ($base64 === '') {
-                throw new RuntimeException('Respons Gemini TTS tidak mengandung inlineData.data audio.', 502);
+                Log::error('Gemini TTS response missing inlineData.data', ['model' => $model]);
+                throw new RuntimeException('AI sedang sibuk, coba lagi.', 502);
             }
 
             $binary = base64_decode($base64, true);
             if ($binary === false) {
-                throw new RuntimeException('Gagal mendekode base64 audio dari Gemini TTS.', 502);
+                Log::error('Gemini TTS failed base64 decode', ['model' => $model]);
+                throw new RuntimeException('AI sedang sibuk, coba lagi.', 502);
             }
 
-            // Jika Gemini mengembalikan raw PCM (audio/L16) tanpa header RIFF, bungkus menjadi WAV standar
             if (! str_starts_with($binary, 'RIFF')) {
                 $sampleRate = 24000;
                 if (preg_match('/rate=(\d+)/i', $mimeType, $m) === 1) {
@@ -110,12 +135,9 @@ class GeminiTtsService
             return $relativePath;
         }
 
-        throw new RuntimeException('Gagal membuat audio Gemini TTS setelah beberapa percobaan.', 502);
+        throw new RuntimeException('AI sedang sibuk, coba lagi.', 503);
     }
 
-    /**
-     * Membungkus raw PCM 16-bit menjadi file WAV RIFF agar langsung dapat diputar elemen <audio> browser.
-     */
     private function wrapPcmAsWav(string $pcmData, int $sampleRate, int $channels, int $bitsPerSample): string
     {
         $dataSize = strlen($pcmData);
@@ -130,7 +152,7 @@ class GeminiTtsService
             'WAVE',
             'fmt ',
             16,
-            1, // PCM
+            1,
             $channels,
             $sampleRate,
             (int) $byteRate,

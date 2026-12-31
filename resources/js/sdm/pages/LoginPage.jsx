@@ -13,7 +13,7 @@ export default function LoginPage() {
     const { login } = useApp();
     const navigate = useNavigate();
     const location = useLocation();
-    const from = location.state?.from?.pathname || "/dashboard";
+    const requestedPath = location.state?.from?.pathname || "";
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -42,8 +42,17 @@ export default function LoginPage() {
         setFormError("");
         setLoading(true);
         try {
-            await login({ email, password });
-            navigate(from, { replace: true });
+            const loggedInUser = await login({ email, password });
+            if (loggedInUser?.role === "admin") {
+                const target = requestedPath.startsWith("/admin") ? requestedPath : "/admin";
+                navigate(target, { replace: true });
+            } else {
+                const target =
+                    requestedPath && !requestedPath.startsWith("/admin")
+                        ? requestedPath
+                        : "/dashboard";
+                navigate(target, { replace: true });
+            }
         } catch (err) {
             setFormError(err.message || "Gagal masuk. Periksa kembali data kamu.");
         } finally {

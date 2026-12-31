@@ -21,14 +21,33 @@ class RoadmapLevelSegment extends Model
         'semangat',
     ];
 
+    public const VISUAL_CHAPTER_IMAGE = 'chapter_image';
+
+    public const VISUAL_REUSE_CHAPTER_IMAGE = 'reuse_chapter_image';
+
+    public const VISUAL_EXTRA_IMAGE = 'extra_image';
+
+    public const VISUAL_CODE = 'code';
+
+    public const ALLOWED_VISUAL_TYPES = [
+        self::VISUAL_CHAPTER_IMAGE,
+        self::VISUAL_REUSE_CHAPTER_IMAGE,
+        self::VISUAL_EXTRA_IMAGE,
+        self::VISUAL_CODE,
+    ];
+
     protected $fillable = [
         'roadmap_level_lesson_id',
         'order_index',
+        'chapter_index',
         'title',
         'screen_text',
         'narration_text',
         'expression',
+        'visual_type',
         'image_prompt',
+        'code_snippet',
+        'code_language',
         'image_path',
         'audio_path',
         'status',
@@ -44,6 +63,7 @@ class RoadmapLevelSegment extends Model
     {
         return [
             'order_index' => 'integer',
+            'chapter_index' => 'integer',
         ];
     }
 

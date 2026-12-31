@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\VideoMaterial;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
@@ -13,12 +14,15 @@ use RuntimeException;
  */
 class CloudflareFluxService
 {
+    /** Dipakai jika perintah asli ditolak filter konten Cloudflare. */
+    private const SAFE_PROMPT = 'cozy office desk with a computer, notebook and coffee mug, 16-bit pixel art, warm ivory palette, no people, no text, no logos';
+
     public function generateImage(string $prompt, int $materialId, int $orderIndex): string
     {
         $accountId = (string) config('services.cloudflare_flux.account_id');
         $apiToken = (string) config('services.cloudflare_flux.api_token');
         $model = (string) config('services.cloudflare_flux.model', '@cf/black-forest-labs/flux-1-schnell');
-        $timeout = (int) config('services.cloudflare_flux.timeout', 90);
+        $timeout = (int) config('services.cloudflare_flux.timeout', 120);
 
         if ($accountId === '' || $apiToken === '') {
             throw new RuntimeException('Konfigurasi CLOUDFLARE_ACCOUNT_ID atau CLOUDFLARE_API_TOKEN belum diisi di .env.', 500);
@@ -26,10 +30,11 @@ class CloudflareFluxService
 
         $endpoint = "https://api.cloudflare.com/client/v4/accounts/{$accountId}/ai/run/{$model}";
         $maxAttempts = 3;
+        $usedSafePrompt = false;
 
         for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
             $response = Http::withOptions(['force_ip_resolve' => 'v4'])
-                ->connectTimeout(10)
+                ->connectTimeout(30)
                 ->withToken($apiToken)
                 ->timeout($timeout)
                 ->acceptJson()
@@ -46,6 +51,20 @@ class CloudflareFluxService
                 }
 
                 throw new RuntimeException('Cloudflare FLUX terkena batas permintaan (HTTP 429).', 429);
+            }
+
+            // Kode 8007 = prompt ditolak filter. Ganti dengan prompt netral, satu kali saja.
+            if (! $usedSafePrompt && (int) data_get($response->json(), 'errors.0.code') === 8007) {
+                Log::warning('FLUX menolak prompt, memakai gambar netral', [
+                    'material_id' => $materialId,
+                    'segment' => $orderIndex,
+                    'prompt' => $prompt,
+                ]);
+                $prompt = self::SAFE_PROMPT;
+                $usedSafePrompt = true;
+                $attempt--;
+
+                continue;
             }
 
             if ($response->failed()) {

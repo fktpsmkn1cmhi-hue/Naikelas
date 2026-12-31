@@ -59,6 +59,12 @@ class SurveyController extends Controller
     {
         $validated = $request->validate([
             'answers' => ['required', 'array', 'min:1'],
+            'placement' => ['nullable', 'array'],
+            'placement.selected_field' => ['nullable', 'string', 'max:120'],
+            'placement.requires_programming' => ['nullable', 'boolean'],
+            'placement.assigned_level' => ['nullable', 'string', 'in:pemula,intermediate,expert'],
+            'placement.include_programming_basic' => ['nullable', 'boolean'],
+            'placement.note' => ['nullable', 'string', 'max:500'],
         ]);
 
         $survey = Survey::create([
@@ -71,7 +77,8 @@ class SurveyController extends Controller
             $result = $this->hermesSurvey->analyzeAndCreateRoadmap(
                 $request->user(),
                 $survey,
-                $validated['answers']
+                $validated['answers'],
+                $validated['placement'] ?? []
             );
         } catch (RuntimeException $e) {
             $status = in_array($e->getCode(), [422, 429, 502, 503], true) ? $e->getCode() : 502;

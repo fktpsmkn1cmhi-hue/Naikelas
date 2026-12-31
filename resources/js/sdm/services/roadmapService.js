@@ -8,7 +8,7 @@ export const roadmapService = {
     async getActiveRoadmap() {
         try {
             const { data } = await apiClient.get("/roadmaps/active");
-            return data;
+            return data?.data || data;
         } catch (err) {
             if (err.status === 404) return null;
             throw err;
@@ -21,13 +21,16 @@ export const roadmapService = {
         }
         try {
             const { data } = await apiClient.get("/roadmaps/active");
-            return data;
+            return data?.data || data;
         } catch (err) {
             if (err.status === 404) return null;
             throw err;
         }
     },
 
+    /**
+     * Setujui roadmap di backend -> otomatis menjadwalkan queue pembuatan materi & video bertahap per level.
+     */
     async approveRoadmap(roadmap) {
         if (roadmap?.pendingApprovalId) {
             const { data } = await apiClient.post(
@@ -36,12 +39,23 @@ export const roadmapService = {
             );
             return { ...roadmap, approved: true, ...data };
         }
+
+        const numericId = Number(roadmap?.id);
+        if (Number.isInteger(numericId) && numericId > 0) {
+            const { data } = await apiClient.post(`/roadmaps/${numericId}/approve`);
+            return {
+                ...roadmap,
+                approved: true,
+                queuedLevels: data?.queued_levels ?? 0,
+                approveMessage: data?.message || "",
+            };
+        }
+
         return { ...roadmap, approved: true };
     },
 
     /**
      * Pratinjau revisi — masih client-side karena belum ada endpoint revisi di backend.
-     * Akan dipindahkan ke backend saat endpoint revisi tersedia.
      */
     async previewRevision({ answers, currentRoadmap, revisionNote }) {
         if (!revisionNote || !revisionNote.trim()) {

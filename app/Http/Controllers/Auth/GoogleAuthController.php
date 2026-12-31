@@ -60,6 +60,6 @@ class GoogleAuthController extends Controller
         Auth::login($user, true);
         request()->session()->regenerate();
 
-        return redirect('/dashboard');
+        return redirect($user->isAdmin() ? '/admin' : '/dashboard');
     }
 }

@@ -19,7 +19,12 @@ use Throwable;
 
 /**
  * Job queue untuk men-generate & meng-cache materi video 1 level roadmap:
- * Hermes (JSON segmen) -> FLUX (ilustrasi pixel art) -> Gemini TTS (audio WAV).
+ * - Gemini (JSON segmen detail >= 3 menit dari isi bab & subbab modul Word admin)
+ * - FLUX (HEMAT KUOTA: 1 gambar utama per bab + maks 1 gambar ekstra analogi; segmen kode TIDAK memanggil FLUX;
+ *   segmen lanjutan bab memakai ulang gambar utama bab)
+ * - Gemini TTS (audio WAV Bahasa Indonesia per segmen)
+ *
+ * Resumable: file gambar/audio yang sudah ada di disk tidak akan dibuat ulang.
  */
 class GenerateLevelLessonJob implements ShouldQueue
 {
@@ -27,7 +32,7 @@ class GenerateLevelLessonJob implements ShouldQueue
 
     public int $tries = 5;
 
-    public int $timeout = 600;
+    public int $timeout = 900;
 
     /** @var array<int, int> */
     public array $backoff = [15, 30, 60, 120];
@@ -37,7 +42,7 @@ class GenerateLevelLessonJob implements ShouldQueue
     ) {}
 
     public function handle(
-        LevelLessonGeneratorService $hermes,
+        LevelLessonGeneratorService $lessonGenerator,
         CloudflareFluxService $flux,
         GeminiTtsService $tts,
     ): void {
@@ -52,9 +57,9 @@ class GenerateLevelLessonJob implements ShouldQueue
         ]);
 
         try {
-            // 1. Buat segmen JSON dari Hermes jika belum ada di cache DB
+            // 1. Buat segmen JSON detail dari Gemini jika belum ada di cache DB
             if ($lesson->segments->isEmpty()) {
-                $generated = $hermes->generateSegments($lesson->roadmapLevel);
+                $generated = $lessonGenerator->generateSegments($lesson->roadmapLevel);
 
                 $lesson->update([
                     'segments_json' => $generated,
@@ -65,11 +70,15 @@ class GenerateLevelLessonJob implements ShouldQueue
                     RoadmapLevelSegment::create([
                         'roadmap_level_lesson_id' => $lesson->id,
                         'order_index' => $idx + 1,
+                        'chapter_index' => (int) ($seg['bab_ke'] ?? 1),
                         'title' => $seg['judul'],
                         'screen_text' => $seg['teks_layar'],
                         'narration_text' => $seg['naskah_narasi'],
                         'expression' => $seg['ekspresi'],
-                        'image_prompt' => $seg['deskripsi_ilustrasi'],
+                        'visual_type' => $seg['tipe_visual'] ?? RoadmapLevelSegment::VISUAL_CHAPTER_IMAGE,
+                        'image_prompt' => $seg['deskripsi_ilustrasi'] ?? '',
+                        'code_snippet' => $seg['contoh_kode'] ?? null,
+                        'code_language' => $seg['bahasa_kode'] ?? null,
                         'status' => 'pending',
                     ]);
                 }
@@ -77,27 +86,76 @@ class GenerateLevelLessonJob implements ShouldQueue
                 $lesson->load('segments');
             }
 
-            // 2. Buat ilustrasi FLUX & audio Gemini TTS WAV (lewati yang sudah di-cache)
+            // 2. Proses visual FLUX (hemat kuota per bab) & audio Gemini TTS WAV
             $disk = Storage::disk('public');
             $completed = 0;
 
+            /** @var array<int, string> $chapterMainImages Cache path gambar utama tiap bab */
+            $chapterMainImages = [];
+            foreach ($lesson->segments as $existingSeg) {
+                if (
+                    $existingSeg->visual_type === RoadmapLevelSegment::VISUAL_CHAPTER_IMAGE
+                    && $existingSeg->image_path
+                    && $disk->exists($existingSeg->image_path)
+                ) {
+                    $chapterMainImages[$existingSeg->chapter_index] = $existingSeg->image_path;
+                }
+            }
+
             foreach ($lesson->segments as $seg) {
+                $visualType = $seg->visual_type ?: RoadmapLevelSegment::VISUAL_CHAPTER_IMAGE;
+                $needsFluxCall = in_array(
+                    $visualType,
+                    [RoadmapLevelSegment::VISUAL_CHAPTER_IMAGE, RoadmapLevelSegment::VISUAL_EXTRA_IMAGE],
+                    true
+                );
+
                 $hasImg = $seg->image_path && $disk->exists($seg->image_path);
                 $hasAud = $seg->audio_path && $disk->exists($seg->audio_path);
 
-                if ($hasImg && $hasAud && $seg->status === 'done') {
+                // Jika reuse_chapter_image, cukup pakai ulang gambar utama bab yang sama (tanpa panggil FLUX)
+                if ($visualType === RoadmapLevelSegment::VISUAL_REUSE_CHAPTER_IMAGE) {
+                    $sharedPath = $chapterMainImages[$seg->chapter_index] ?? null;
+                    if ($sharedPath && $seg->image_path !== $sharedPath) {
+                        $seg->image_path = $sharedPath;
+                        $seg->save();
+                        $hasImg = true;
+                    }
+                }
+
+                $visualReady = match ($visualType) {
+                    RoadmapLevelSegment::VISUAL_CODE => true,
+                    RoadmapLevelSegment::VISUAL_REUSE_CHAPTER_IMAGE => true,
+                    default => $hasImg,
+                };
+
+                if ($visualReady && $hasAud && $seg->status === 'done') {
                     $completed++;
 
                     continue;
                 }
 
                 try {
-                    if (! $hasImg) {
-                        $seg->image_path = $flux->generateImage(
-                            $seg->image_prompt,
+                    if ($needsFluxCall && ! $hasImg && trim((string) $seg->image_prompt) !== '') {
+                        $imagePath = $flux->generateImage(
+                            (string) $seg->image_prompt,
                             100000 + $lesson->id,
                             $seg->order_index
                         );
+                        $seg->image_path = $imagePath;
+                        $seg->save();
+
+                        if ($visualType === RoadmapLevelSegment::VISUAL_CHAPTER_IMAGE) {
+                            $chapterMainImages[$seg->chapter_index] = $imagePath;
+                        }
+                    } elseif ($visualType === RoadmapLevelSegment::VISUAL_REUSE_CHAPTER_IMAGE) {
+                        $sharedPath = $chapterMainImages[$seg->chapter_index] ?? null;
+                        if ($sharedPath) {
+                            $seg->image_path = $sharedPath;
+                            $seg->save();
+                        }
+                    } elseif ($visualType === RoadmapLevelSegment::VISUAL_CODE && $seg->image_path !== null) {
+                        $seg->image_path = null;
                         $seg->save();
                     }
 
