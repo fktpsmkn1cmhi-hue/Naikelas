@@ -4,94 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\JobListing;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 use ZipArchive;
 
 class SdmToolExecutor
 {
-    /**
-     * Katalog lowongan & vendor contoh di sisi server (anti-halusinasi).
-     *
-     * @var array<int, array<string, mixed>>
-     */
-    private const JOB_CATALOG = [
-        [
-            'job_id' => 'job-1',
-            'vendor_id' => 'vnd-karya',
-            'vendor_name' => 'PT Karya Digital Nusantara',
-            'title' => 'Junior Front-End Web Developer',
-            'category' => 'Web & Aplikasi Digital',
-            'city' => 'Jakarta',
-            'location' => 'Jakarta Selatan (Hybrid)',
-            'type' => 'Penuh waktu',
-            'salary' => 'Rp 4.500.000 – Rp 6.000.000',
-            'skills' => ['HTML5 Semantik', 'CSS Layout & Responsif', 'JavaScript ES6 & DOM', 'Git & Kolaborasi Tim'],
-        ],
-        [
-            'job_id' => 'job-7',
-            'vendor_id' => 'vnd-karya',
-            'vendor_name' => 'PT Karya Digital Nusantara',
-            'title' => 'Magang UI & Layout Web',
-            'category' => 'Web & Aplikasi Digital',
-            'city' => 'Jakarta',
-            'location' => 'Jakarta Selatan (Hybrid)',
-            'type' => 'Magang',
-            'salary' => 'Rp 2.200.000 – Rp 3.000.000',
-            'skills' => ['HTML5 Semantik', 'CSS Layout & Responsif'],
-        ],
-        [
-            'job_id' => 'job-2',
-            'vendor_id' => 'vnd-harmoni',
-            'vendor_name' => 'CV Harmoni Solusi Kantor',
-            'title' => 'Staff Administrasi & Data Entry',
-            'category' => 'Administrasi Kantor & Data',
-            'city' => 'Bandung',
-            'location' => 'Bandung (WFO)',
-            'type' => 'Penuh waktu',
-            'salary' => 'Rp 3.800.000 – Rp 4.800.000',
-            'skills' => ['Surat Menyurat & Arsip Digital', 'Rumus Excel (IF, VLOOKUP/XLOOKUP)', 'Pivot Table & Laporan Mingguan'],
-        ],
-        [
-            'job_id' => 'job-3',
-            'vendor_id' => 'vnd-pastel',
-            'vendor_name' => 'Studio Pastel Kreatif',
-            'title' => 'Junior Social Media & Visual Designer',
-            'category' => 'Desain Grafis & Konten Sosial Media',
-            'city' => 'Remote',
-            'location' => 'Remote (Seluruh Indonesia)',
-            'type' => 'Kontrak',
-            'salary' => 'Rp 4.000.000 – Rp 5.200.000',
-            'skills' => ['Tipografi, Warna & Hierarki Visual', 'Desain Feed & Carousel (Canva/Figma)', 'Copywriting Singkat & Kalender Konten'],
-        ],
-        [
-            'job_id' => 'job-4',
-            'vendor_id' => 'vnd-sinar',
-            'vendor_name' => 'PT Sinar Inovasi Teknologi',
-            'title' => 'IT Support & Web Operations Trainee',
-            'category' => 'Web & Aplikasi Digital',
-            'city' => 'Surabaya',
-            'location' => 'Surabaya (WFO)',
-            'type' => 'Magang',
-            'salary' => 'Rp 3.200.000 – Rp 4.200.000',
-            'skills' => ['HTML5 Semantik', 'CSS Layout & Responsif', 'Debugging Browser'],
-        ],
-        [
-            'job_id' => 'job-5',
-            'vendor_id' => 'vnd-niaga',
-            'vendor_name' => 'PT Niaga Laju Bersama',
-            'title' => 'Customer Support & Admin Operasional',
-            'category' => 'Customer Service & Operasional Bisnis',
-            'city' => 'Yogyakarta',
-            'location' => 'Yogyakarta (Hybrid)',
-            'type' => 'Penuh waktu',
-            'salary' => 'Rp 3.500.000 – Rp 4.500.000',
-            'skills' => ['Komunikasi Empatik & Standar Layanan', 'Penanganan Keluhan & Eskalasi Tiket', 'Pencatatan Transaksi & Spreadsheet'],
-        ],
-    ];
-
     /**
      * Skill acuan per bidang untuk perhitungan gap skill.
      *
@@ -338,11 +260,19 @@ class SdmToolExecutor
         $city = mb_strtolower(trim((string) ($args['city'] ?? '')));
         $keyword = mb_strtolower(trim((string) ($args['keyword'] ?? '')));
 
-        $results = array_values(array_filter(self::JOB_CATALOG, static function (array $job) use ($category, $city, $keyword): bool {
-            if ($category !== '' && $category !== 'semua' && ! str_contains(mb_strtolower($job['category']), $category)) {
+        $catalog = JobListing::query()
+            ->active()
+            ->latest()
+            ->get()
+            ->map(fn (JobListing $job): array => $this->jobToCatalogShape($job));
+
+        $results = $catalog->filter(static function (array $job) use ($category, $city, $keyword): bool {
+            if ($category !== '' && $category !== 'semua' && ! str_contains(mb_strtolower((string) $job['category']), $category)) {
                 return false;
             }
-            if ($city !== '' && $city !== 'semua' && ! str_contains(mb_strtolower($job['city']), $city) && ! str_contains(mb_strtolower($job['location']), $city)) {
+            if ($city !== '' && $city !== 'semua'
+                && ! str_contains(mb_strtolower((string) $job['city']), $city)
+                && ! str_contains(mb_strtolower((string) $job['location']), $city)) {
                 return false;
             }
             if ($keyword !== '') {
@@ -353,15 +283,16 @@ class SdmToolExecutor
             }
 
             return true;
-        }));
+        })->values()->all();
 
         if ($results === []) {
-            $results = array_slice(self::JOB_CATALOG, 0, 3);
+            $results = $catalog->take(3)->values()->all();
         }
 
         return [
             'total' => count($results),
-            'is_sample_data' => true,
+            'is_sample_data' => false,
+            'source' => 'database',
             'jobs' => $results,
         ];
     }
@@ -686,17 +617,50 @@ class SdmToolExecutor
     }
 
     /**
+     * Temukan satu lowongan dari database berdasarkan id format "job-<id>".
+     *
      * @return array<string, mixed>|null
      */
     private function findJobById(string $jobId): ?array
     {
-        foreach (self::JOB_CATALOG as $job) {
-            if ($job['job_id'] === $jobId) {
-                return $job;
-            }
+        $id = (int) preg_replace('/\D+/', '', $jobId);
+
+        if ($id <= 0) {
+            return null;
         }
 
-        return null;
+        $job = JobListing::query()->find($id);
+
+        return $job ? $this->jobToCatalogShape($job) : null;
+    }
+
+    /**
+     * Petakan model JobListing ke bentuk katalog yang dipakai agen Gemini
+     * (menjaga kunci job_id/vendor_id/vendor_name agar kompatibel dengan kirim_data_vendor).
+     *
+     * @return array<string, mixed>
+     */
+    private function jobToCatalogShape(JobListing $job): array
+    {
+        $skills = array_values(array_filter(array_map(
+            static fn ($skill): string => trim((string) $skill),
+            (array) ($job->required_skills ?? []),
+        )));
+
+        return [
+            'job_id' => 'job-'.$job->id,
+            'vendor_id' => 'vnd-'.Str::slug((string) $job->company),
+            'vendor_name' => $job->company,
+            'title' => $job->title,
+            'category' => $job->track,
+            'city' => $job->location,
+            'location' => $job->location,
+            'type' => $job->type,
+            'salary' => $job->salary ?? 'Negosiasi',
+            'skills' => $skills,
+            'apply_url' => $job->apply_url,
+            'description' => $job->description,
+        ];
     }
 
     /**

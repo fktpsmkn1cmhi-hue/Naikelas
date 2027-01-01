@@ -32,7 +32,9 @@ class JobController extends Controller
                 $track = $this->guessTrack($targetRole);
             }
 
-            $result = $jobs->recommend($request->user(), $limit, $track);
+            // Ambil kandidat lebih banyak dulu agar filter kota tidak kehilangan
+            // lowongan yang peringkatnya di luar batas limit yang diminta.
+            $result = $jobs->recommend($request->user(), 50, $track);
             $items = $result['items'];
 
             if ($city !== '' && $city !== 'Semua') {
@@ -41,6 +43,9 @@ class JobController extends Controller
                     fn (array $job): bool => str_contains((string) ($job['location'] ?? ''), $city),
                 ));
             }
+
+            // Baru potong ke limit yang diminta user setelah semua filter diterapkan.
+            $items = array_slice($items, 0, $limit);
 
             return response()->json([
                 'success' => true,

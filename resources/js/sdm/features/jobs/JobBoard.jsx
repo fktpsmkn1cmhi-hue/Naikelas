@@ -148,8 +148,12 @@ export default function JobBoard() {
             decision: decisionType,
             reason,
         });
-        window.open(job.applyUrl, "_blank", "noopener,noreferrer");
-        setApplyNotice(`Disetujui. Halaman vendor contoh ${job.vendor} telah dibuka di tab baru.`);
+        if (job.applyUrl) {
+            window.open(job.applyUrl, "_blank", "noopener,noreferrer");
+            setApplyNotice(`Disetujui. Halaman vendor contoh ${job.vendor} telah dibuka di tab baru.`);
+        } else {
+            setApplyNotice(`Disetujui, tetapi link lamaran untuk "${job.title}" belum tersedia. Hubungi vendor ${job.vendor} secara langsung.`);
+        }
         setPendingVendorApply(null);
     };
 
