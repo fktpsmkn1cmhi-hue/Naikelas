@@ -61,6 +61,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('/video-materials/{videoMaterial}', [VideoMaterialController::class, 'show']);
 
     Route::get('/jobs', [JobController::class, 'index']);
+    Route::get('/jobs/ai-recommendations', [JobController::class, 'aiRecommendations']);
 
     Route::get('/profile', [UserProfileController::class, 'show']);
     Route::put('/profile', [UserProfileController::class, 'update']);

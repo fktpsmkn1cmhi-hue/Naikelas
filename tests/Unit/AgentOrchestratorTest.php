@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\AgentRun;
+use App\Models\JobListing;
 use App\Models\Survey;
 use App\Models\User;
 use App\Services\AgentOrchestrator;
@@ -128,6 +129,10 @@ class AgentOrchestratorTest extends TestCase
 
     public function test_execute_step_jobs_returns_items(): void
     {
+        JobListing::factory()->count(3)
+            ->track('Web & Aplikasi Digital')
+            ->create();
+
         $run = $this->orchestrator->startRun($this->user, 'Saya ingin jadi web developer');
 
         $profileStep = $run->steps->firstWhere('tool_name', 'step-profile');

@@ -2,17 +2,30 @@
 
 namespace Tests\Unit;
 
+use App\Models\JobListing;
 use App\Services\Agent\Tools\CariLowongan;
-use PHPUnit\Framework\TestCase;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class CariLowonganTest extends TestCase
 {
+    use RefreshDatabase;
+
     private CariLowongan $tool;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->tool = new CariLowongan;
+        $this->seedJobs();
+    }
+
+    private function seedJobs(): void
+    {
+        JobListing::factory()->count(3)->track('Web & Aplikasi Digital')->create();
+        JobListing::factory()->count(2)->track('Administrasi Kantor & Data')->create();
+        JobListing::factory()->count(2)->track('Desain Grafis & Konten Sosial Media')->create();
+        JobListing::factory()->count(2)->track('Customer Service & Operasional Bisnis')->create();
     }
 
     public function test_search_returns_items_and_source(): void
@@ -21,13 +34,14 @@ class CariLowonganTest extends TestCase
 
         $this->assertArrayHasKey('items', $result);
         $this->assertArrayHasKey('source', $result);
-        $this->assertSame('dummy', $result['source']);
+        $this->assertSame('database', $result['source']);
     }
 
     public function test_search_web_track_returns_web_jobs(): void
     {
         $result = $this->tool->search('Junior Web Developer');
 
+        $this->assertNotEmpty($result['items']);
         foreach ($result['items'] as $job) {
             $this->assertSame('Web & Aplikasi Digital', $job['category']);
         }
@@ -85,6 +99,29 @@ class CariLowonganTest extends TestCase
         $result = $this->tool->search('Astronaut');
 
         $this->assertNotEmpty($result['items']);
+    }
+
+    public function test_search_with_empty_database_returns_no_items(): void
+    {
+        JobListing::query()->delete();
+
+        $result = $this->tool->search('Junior Web Developer');
+
+        $this->assertSame([], $result['items']);
+        $this->assertSame('database', $result['source']);
+    }
+
+    public function test_match_score_reflects_user_skills(): void
+    {
+        JobListing::query()->delete();
+        JobListing::factory()->track('Web & Aplikasi Digital')->create([
+            'required_skills' => ['JavaScript ES6', 'React Component', 'Git'],
+        ]);
+
+        $result = $this->tool->search('Junior Web Developer', 5, ['JavaScript ES6', 'React Component', 'Git']);
+
+        $this->assertNotEmpty($result['items']);
+        $this->assertSame(100, $result['items'][0]['matchScore']);
     }
 
     public function test_items_sorted_by_match_score_desc(): void

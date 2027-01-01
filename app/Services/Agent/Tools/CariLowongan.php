@@ -2,97 +2,11 @@
 
 namespace App\Services\Agent\Tools;
 
-use App\Services\AI\FakeProvider;
+use App\Models\JobListing;
+use Illuminate\Support\Str;
 
 class CariLowongan
 {
-    private const JOBS = [
-        [
-            'id' => 'job-1',
-            'vendorId' => 'vnd-karya',
-            'title' => 'Junior Front-End Web Developer',
-            'vendor' => 'PT Karya Digital Nusantara',
-            'category' => 'Web & Aplikasi Digital',
-            'location' => 'Jakarta Selatan (Hybrid)',
-            'type' => 'Penuh waktu',
-            'salary' => 'Rp 4.500.000 – Rp 6.000.000',
-            'matchScore' => 94,
-            'skills' => ['HTML5 Semantik', 'CSS Layout', 'JavaScript ES6', 'Git'],
-        ],
-        [
-            'id' => 'job-7',
-            'vendorId' => 'vnd-karya',
-            'title' => 'Magang UI & Layout Web',
-            'vendor' => 'PT Karya Digital Nusantara',
-            'category' => 'Web & Aplikasi Digital',
-            'location' => 'Jakarta Selatan (Hybrid)',
-            'type' => 'Magang',
-            'salary' => 'Rp 2.200.000 – Rp 3.000.000',
-            'matchScore' => 90,
-            'skills' => ['HTML5 Semantik', 'CSS Dasar', 'Responsif HP'],
-        ],
-        [
-            'id' => 'job-2',
-            'vendorId' => 'vnd-harmoni',
-            'title' => 'Staff Administrasi & Data Entry',
-            'vendor' => 'CV Harmoni Solusi Kantor',
-            'category' => 'Administrasi Kantor & Data',
-            'location' => 'Bandung (WFO)',
-            'type' => 'Penuh waktu',
-            'salary' => 'Rp 3.800.000 – Rp 4.800.000',
-            'matchScore' => 91,
-            'skills' => ['Excel / Spreadsheet', 'Pengarsipan Digital', 'Google Workspace'],
-        ],
-        [
-            'id' => 'job-6',
-            'vendorId' => 'vnd-harmoni',
-            'title' => 'Asisten Laporan & Spreadsheet',
-            'vendor' => 'CV Harmoni Solusi Kantor',
-            'category' => 'Administrasi Kantor & Data',
-            'location' => 'Bandung / Remote',
-            'type' => 'Kontrak',
-            'salary' => 'Rp 4.000.000 – Rp 5.000.000',
-            'matchScore' => 88,
-            'skills' => ['Pivot Table', 'Laporan Mingguan', 'Surat Menyurat'],
-        ],
-        [
-            'id' => 'job-3',
-            'vendorId' => 'vnd-pastel',
-            'title' => 'Junior Social Media & Visual Designer',
-            'vendor' => 'Studio Pastel Kreatif',
-            'category' => 'Desain Grafis & Konten Sosial Media',
-            'location' => 'Remote (Seluruh Indonesia)',
-            'type' => 'Kontrak',
-            'salary' => 'Rp 4.000.000 – Rp 5.200.000',
-            'matchScore' => 89,
-            'skills' => ['Canva / Figma', 'Copywriting', 'Kalender Konten'],
-        ],
-        [
-            'id' => 'job-4',
-            'vendorId' => 'vnd-sinar',
-            'title' => 'IT Support & Web Operations Trainee',
-            'vendor' => 'PT Sinar Inovasi Teknologi',
-            'category' => 'Web & Aplikasi Digital',
-            'location' => 'Surabaya (WFO)',
-            'type' => 'Magang',
-            'salary' => 'Rp 3.200.000 – Rp 4.200.000',
-            'matchScore' => 86,
-            'skills' => ['HTML & CSS', 'Debugging Dasar', 'Komunikasi Tim'],
-        ],
-        [
-            'id' => 'job-5',
-            'vendorId' => 'vnd-niaga',
-            'title' => 'Customer Support & Admin Operasional',
-            'vendor' => 'PT Niaga Laju Bersama',
-            'category' => 'Customer Service & Operasional Bisnis',
-            'location' => 'Yogyakarta (Hybrid)',
-            'type' => 'Penuh waktu',
-            'salary' => 'Rp 3.500.000 – Rp 4.500.000',
-            'matchScore' => 84,
-            'skills' => ['Komunikasi', 'Email Profesional', 'Spreadsheet Dasar'],
-        ],
-    ];
-
     private const TRACK_MAP = [
         'Junior Front-End Web Developer' => 'Web & Aplikasi Digital',
         'Junior Web Developer' => 'Web & Aplikasi Digital',
@@ -106,42 +20,106 @@ class CariLowongan
         'Customer Support & Operasional' => 'Customer Service & Operasional Bisnis',
     ];
 
-    private FakeProvider $provider;
-
-    public function __construct(?FakeProvider $provider = null)
-    {
-        $this->provider = $provider ?? new FakeProvider;
-    }
-
     /**
+     * Cari lowongan dari database (tabel jobs_listing) sesuai track targetRole.
+     *
+     * @param  list<string>  $userSkills  skill user (opsional) untuk menghitung matchScore nyata
      * @return array{items: list<array<string, mixed>>, source: string}
      */
-    public function search(string $targetRole, int $limit = 5): array
+    public function search(string $targetRole, int $limit = 5, array $userSkills = []): array
     {
         $limit = max(1, min(10, $limit));
 
         $category = self::TRACK_MAP[$targetRole] ?? $this->guessCategory($targetRole);
 
-        $this->provider->chat('search_jobs', [
-            'targetRole' => $targetRole,
-            'category' => $category,
-        ]);
+        $filtered = JobListing::query()->active()->byTrack($category)->get();
 
-        $filtered = array_values(array_filter(
-            self::JOBS,
-            fn (array $job): bool => $job['category'] === $category,
-        ));
-
-        if (count($filtered) === 0) {
-            $filtered = self::JOBS;
+        if ($filtered->isEmpty()) {
+            $filtered = JobListing::query()->active()->get();
         }
 
-        usort($filtered, fn (array $a, array $b): int => $b['matchScore'] <=> $a['matchScore']);
+        $userTokens = $this->tokenize($userSkills);
+
+        $items = $filtered
+            ->map(fn (JobListing $job): array => $this->present($job, $userTokens))
+            ->sortByDesc('matchScore')
+            ->values()
+            ->all();
 
         return [
-            'items' => array_slice($filtered, 0, $limit),
-            'source' => 'dummy',
+            'items' => array_slice($items, 0, $limit),
+            'source' => 'database',
         ];
+    }
+
+    /**
+     * @param  list<string>  $userTokens
+     * @return array<string, mixed>
+     */
+    private function present(JobListing $job, array $userTokens): array
+    {
+        $skills = array_values(array_filter(array_map(
+            fn ($skill): string => trim((string) $skill),
+            (array) ($job->required_skills ?? []),
+        )));
+
+        return [
+            'id' => 'job-'.$job->id,
+            'vendorId' => 'vnd-'.Str::slug((string) $job->company),
+            'title' => $job->title,
+            'vendor' => $job->company,
+            'category' => $job->track,
+            'location' => $job->location,
+            'type' => $job->type,
+            'salary' => $job->salary,
+            'applyUrl' => $job->apply_url,
+            'coverImageUrl' => $job->cover_image_url,
+            'description' => $job->description,
+            'skills' => $skills,
+            'matchScore' => $this->matchScore($userTokens, $skills),
+        ];
+    }
+
+    /**
+     * Hitung matchScore (0-100). Jika ada skill user, gunakan irisan token (Jaccard);
+     * jika tidak, gunakan baseline relevansi dari kekayaan skill yang dibutuhkan.
+     *
+     * @param  list<string>  $userTokens
+     * @param  list<string>  $jobSkills
+     */
+    private function matchScore(array $userTokens, array $jobSkills): int
+    {
+        $jobTokens = $this->tokenize($jobSkills);
+
+        if ($userTokens !== [] && $jobTokens !== []) {
+            $intersection = array_intersect($userTokens, $jobTokens);
+            $union = array_unique(array_merge($userTokens, $jobTokens));
+
+            return (int) round(count($union) > 0 ? (count($intersection) / count($union)) * 100 : 0);
+        }
+
+        // Tanpa konteks skill user: baseline deterministik dari jumlah skill lowongan.
+        return min(96, 72 + (count($jobSkills) * 4));
+    }
+
+    /**
+     * @param  list<string>  $skills
+     * @return list<string>
+     */
+    private function tokenize(array $skills): array
+    {
+        $tokens = [];
+
+        foreach ($skills as $skill) {
+            $normalized = preg_replace('/[^a-z0-9]+/', ' ', mb_strtolower((string) $skill));
+            foreach (preg_split('/\s+/', trim((string) $normalized)) ?: [] as $token) {
+                if (mb_strlen($token) >= 3) {
+                    $tokens[$token] = true;
+                }
+            }
+        }
+
+        return array_keys($tokens);
     }
 
     private function guessCategory(string $targetRole): string

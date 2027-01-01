@@ -10,6 +10,12 @@ export const jobService = {
                 limit,
             },
         });
-        return data.items;
+        // Body API: { success, data: { items, source } }
+        return data?.data?.items ?? data?.items ?? [];
+    },
+
+    async getAiRecommendations() {
+        const { data } = await apiClient.get("/jobs/ai-recommendations");
+        return data?.data ?? [];
     },
 };

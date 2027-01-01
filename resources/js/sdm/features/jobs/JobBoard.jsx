@@ -38,6 +38,30 @@ export default function JobBoard() {
     const [pendingVendorApply, setPendingVendorApply] = useState(null); // { job, request }
     const [applyNotice, setApplyNotice] = useState("");
 
+    const [aiRecs, setAiRecs] = useState([]);
+    const [aiLoading, setAiLoading] = useState(false);
+    const [aiError, setAiError] = useState("");
+    const [aiRequested, setAiRequested] = useState(false);
+
+    const truncate = (text, max = 100) => {
+        if (!text) return "";
+        return text.length > max ? `${text.slice(0, max).trimEnd()}...` : text;
+    };
+
+    const loadAiRecommendations = async () => {
+        setAiRequested(true);
+        setAiLoading(true);
+        setAiError("");
+        try {
+            const data = await jobService.getAiRecommendations();
+            setAiRecs(Array.isArray(data) ? data : []);
+        } catch (err) {
+            setAiError(err.message || "Gagal memuat rekomendasi AI.");
+        } finally {
+            setAiLoading(false);
+        }
+    };
+
     const fetchJobs = async () => {
         setLoading(true);
         setError("");
@@ -104,7 +128,7 @@ export default function JobBoard() {
             dataUsed: [
                 `Nama & status: ${user?.name || "Peserta"} (${user?.status || "Peserta Siap Kerja"})`,
                 `Skor Uji Kompetensi: ${progress.validationResult?.score ?? "-"}%`,
-                `Skill relevan: ${job.skills.join(", ")}`,
+                `Skill relevan: ${(job.skills || []).join(", ")}`,
                 `Jumlah portofolio tersimpan: ${(progress.portfolioItems || []).length} proyek (opsional)`,
             ],
             impact: `Tautan vendor contoh (${job.vendor}) akan dibuka di tab baru dan lamaran dicatat di status kunjunganmu.`,
@@ -144,6 +168,16 @@ export default function JobBoard() {
                 className="flex flex-col justify-between gap-4"
             >
                 <div className="space-y-3.5">
+                    {/* Gambar cover lowongan (jika tersedia) */}
+                    {job.coverImageUrl && (
+                        <img
+                            src={job.coverImageUrl}
+                            alt={`Cover ${job.title}`}
+                            loading="lazy"
+                            className="w-full h-32 object-cover rounded-[8px]"
+                            style={{ boxShadow: "0 0 0 1px var(--hairline-subtle)" }}
+                        />
+                    )}
                     {/* Baris Vendor Langsung (Logo Pixel + Nama Vendor + Akses Profil) */}
                     <div
                         className="flex items-center justify-between gap-3 pb-3"
@@ -201,9 +235,19 @@ export default function JobBoard() {
                         </div>
                     </div>
 
+                    {/* Deskripsi singkat lowongan */}
+                    {job.description && (
+                        <p
+                            className="text-xs sm:text-sm m-0 leading-relaxed"
+                            style={{ color: "var(--graphite-secondary)" }}
+                        >
+                            {truncate(job.description, 100)}
+                        </p>
+                    )}
+
                     {/* Skill yang Cocok */}
                     <div className="flex flex-wrap gap-1.5">
-                        {job.skills.map((sk) => (
+                        {(job.skills || []).map((sk) => (
                             <span
                                 key={sk}
                                 className="text-xs font-medium px-2 py-0.5 rounded-[5px]"
@@ -472,6 +516,132 @@ export default function JobBoard() {
                     ))}
                 </div>
             )}
+
+            {/* Rekomendasi AI (Gemini) — posisi relevan + link pencarian platform Indonesia */}
+            <section className="y2k-subpanel p-4 sm:p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                        <Mascot mood="thinking" size={48} />
+                        <div>
+                            <h3 className="font-pixel text-lg sm:text-xl m-0 flex items-center gap-2">
+                                Rekomendasi AI
+                                <Badge tone="blue" className="shrink-0">
+                                    AI Recommendation
+                                </Badge>
+                            </h3>
+                            <p
+                                className="text-xs sm:text-sm m-0"
+                                style={{ color: "var(--graphite-secondary)" }}
+                            >
+                                Posisi relevan hasil analisis AI dari skill roadmap-mu, lengkap dengan
+                                link pencarian ke Jobstreet, Glints, LinkedIn, dan Kalibrr.
+                            </p>
+                        </div>
+                    </div>
+                    <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={loadAiRecommendations}
+                        disabled={aiLoading}
+                        className="shrink-0"
+                    >
+                        {aiLoading
+                            ? "Menganalisis..."
+                            : aiRequested
+                              ? "Muat Ulang Rekomendasi"
+                              : "Minta Rekomendasi AI"}
+                    </Button>
+                </div>
+
+                {aiLoading ? (
+                    <LoadingState message="Koko sedang meminta rekomendasi ke AI..." />
+                ) : aiError ? (
+                    <ErrorState message={aiError} onRetry={loadAiRecommendations} />
+                ) : aiRequested && aiRecs.length === 0 ? (
+                    <EmptyState
+                        title="Belum ada rekomendasi AI"
+                        description="Layanan AI belum tersedia saat ini. Coba lagi nanti atau jelajahi daftar lowongan di atas."
+                    />
+                ) : aiRecs.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {aiRecs.map((rec) => (
+                            <Card key={rec.id} variant="paper" className="flex flex-col gap-3">
+                                <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0">
+                                        <h4 className="font-pixel text-base m-0 leading-snug">
+                                            {rec.position}
+                                        </h4>
+                                        <div
+                                            className="text-xs truncate"
+                                            style={{ color: "var(--pencil-tertiary)" }}
+                                        >
+                                            {rec.company}
+                                        </div>
+                                    </div>
+                                    <Badge tone="blue" className="shrink-0">
+                                        AI Recommendation
+                                    </Badge>
+                                </div>
+
+                                {rec.description && (
+                                    <p
+                                        className="text-xs sm:text-sm m-0 leading-relaxed"
+                                        style={{ color: "var(--graphite-secondary)" }}
+                                    >
+                                        {truncate(rec.description, 120)}
+                                    </p>
+                                )}
+
+                                {(rec.skills || []).length > 0 && (
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {rec.skills.map((sk) => (
+                                            <span
+                                                key={sk}
+                                                className="text-xs font-medium px-2 py-0.5 rounded-[5px]"
+                                                style={{
+                                                    backgroundColor: "var(--manila-folder)",
+                                                    color: "var(--graphite-secondary)",
+                                                    boxShadow: "0 0 0 1px var(--hairline-subtle)",
+                                                }}
+                                            >
+                                                {sk}
+                                            </span>
+                                        ))}
+                                    </div>
+                                )}
+
+                                <div
+                                    className="flex flex-wrap gap-1.5 pt-1"
+                                    style={{ borderTop: "1px solid var(--hairline-subtle)" }}
+                                >
+                                    {Object.entries(rec.searchLinks || {}).map(([platform, url]) => (
+                                        <a
+                                            key={platform}
+                                            href={url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-xs font-semibold px-2.5 py-1 rounded-[6px] capitalize hover:underline"
+                                            style={{
+                                                backgroundColor: "var(--cobalt-tint)",
+                                                color: "var(--cobalt-ink)",
+                                            }}
+                                        >
+                                            Cari di {platform}
+                                        </a>
+                                    ))}
+                                </div>
+                            </Card>
+                        ))}
+                    </div>
+                ) : (
+                    <p
+                        className="text-xs sm:text-sm m-0"
+                        style={{ color: "var(--pencil-tertiary)" }}
+                    >
+                        Klik tombol di atas untuk meminta rekomendasi posisi dari AI.
+                    </p>
+                )}
+            </section>
         </div>
     );
 }
