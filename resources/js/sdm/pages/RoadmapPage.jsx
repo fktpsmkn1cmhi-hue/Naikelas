@@ -39,7 +39,7 @@ export default function RoadmapPage() {
     }, [progress.roadmap]);
 
     const handleGoToValidation1 = () => {
-        unlockStage(3);
+        unlockStage(2);
         navigate("/validation-1");
     };
 
@@ -47,7 +47,7 @@ export default function RoadmapPage() {
 
     return (
         <div className="space-y-6">
-            <Stepper currentStage={2} unlockedStage={progress.unlockedStage} />
+            <Stepper currentStage={1} unlockedStage={progress.unlockedStage} />
 
             <PixelWindow
                 title="tahap_2_peta_roadmap_5_level.dir"
@@ -65,7 +65,7 @@ export default function RoadmapPage() {
                         ? `Jalur: ${roadmap.trackName} (${roadmap.levels?.length || 5} Level)`
                         : "Menunggu hasil survei"
                 }
-                statusRight="Tahap 2 / 7"
+                statusRight="Tahap 1 / 6"
             >
                 {loading ? (
                     <LoadingState message="Membuka folder roadmap 5 level..." />
@@ -219,7 +219,7 @@ export default function RoadmapPage() {
                                 Ulangi Survei AI
                             </Button>
                             <Button variant="primary" size="lg" onClick={handleGoToValidation1}>
-                                Lanjut ke Tahap 3: Diskusi & Persetujuan
+                                Lanjut ke Tahap 2: Diskusi & Persetujuan
                             </Button>
                         </div>
                     </div>

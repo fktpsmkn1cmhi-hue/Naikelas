@@ -78,8 +78,7 @@ class SurveyController extends Controller
             $result = $this->hermesSurvey->analyzeAndCreateRoadmap(
                 $request->user(),
                 $survey,
-                $validated['answers'],
-                $validated['placement'] ?? []
+                $validated['answers']
             );
         } catch (RuntimeException $e) {
             $status = in_array($e->getCode(), [422, 429, 502, 503], true) ? $e->getCode() : 502;

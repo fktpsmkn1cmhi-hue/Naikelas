@@ -19,18 +19,18 @@ export default function ValidationSecondPage() {
 
     return (
         <div className="space-y-6">
-            <Stepper currentStage={5} unlockedStage={progress.unlockedStage} />
+            <Stepper currentStage={4} unlockedStage={progress.unlockedStage} />
 
             <PixelWindow
-                title="tahap_5_uji_kompetensi.exam"
+                title="tahap_4_uji_kompetensi.exam"
                 tone="butter"
                 icon={<CheckBadgeIcon className="w-4 h-4" />}
                 statusLeft="Syarat: semua 5 level selesai • Lulus skor minimal 70%"
-                statusRight="Tahap 5 / 7"
+                statusRight="Tahap 4 / 6"
             >
                 <div className="mb-5 space-y-1">
                     <SplitHeading as="h1" immediate className="font-pixel text-2xl sm:text-3xl m-0">
-                        Tahap 5: Uji Kompetensi
+                        Tahap 4: Uji Kompetensi
                     </SplitHeading>
                     <p className="text-sm m-0" style={{ color: "var(--graphite-secondary)" }}>
                         Evaluasi akhir setelah menyelesaikan seluruh 5 level materi untuk mengukur

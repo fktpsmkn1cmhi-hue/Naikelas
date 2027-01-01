@@ -13,22 +13,22 @@ export default function JobsPage() {
     const navigate = useNavigate();
 
     // Terbuka segera setelah lulus Uji Kompetensi (Portofolio TIDAK menjadi syarat!)
-    const isUnlocked = Boolean(progress.validationResult?.passed) || progress.unlockedStage >= 7;
+    const isUnlocked = Boolean(progress.validationResult?.passed) || progress.unlockedStage >= 6;
 
     return (
         <div className="space-y-6">
-            <Stepper currentStage={7} unlockedStage={progress.unlockedStage} />
+            <Stepper currentStage={6} unlockedStage={progress.unlockedStage} />
 
             <PixelWindow
-                title="tahap_7_vendor_lowongan_kerja.app"
+                title="tahap_6_vendor_lowongan_kerja.app"
                 tone="pink"
                 icon={<BriefcaseIcon className="w-4 h-4" />}
                 statusLeft="Portofolio bersifat opsional — daftar mitra lowongan (data contoh)"
-                statusRight="Tahap 7 / 7"
+                statusRight="Tahap 6 / 6"
             >
                 <div className="mb-5 space-y-1">
                     <SplitHeading as="h1" immediate className="font-pixel text-2xl sm:text-3xl m-0">
-                        Tahap 7: Vendor Penyedia Lowongan Kerja
+                        Tahap 6: Vendor Penyedia Lowongan Kerja
                     </SplitHeading>
                     <p className="text-sm m-0" style={{ color: "var(--graphite-secondary)" }}>
                         Temukan vendor penyedia kerja dan lowongan yang sesuai dengan kompetensi
@@ -39,8 +39,8 @@ export default function JobsPage() {
                 {!isUnlocked ? (
                     <EmptyState
                         title="Akses lowongan masih terkunci"
-                        description="Selesaikan seluruh 5 level materi dan lulus Uji Kompetensi di Tahap 5 (skor minimal 70%) untuk membuka daftar lowongan. Portofolio tidak wajib untuk mengakses halaman ini."
-                        actionLabel="Ke Tahap 5: Uji Kompetensi"
+                        description="Selesaikan seluruh 5 level materi dan lulus Uji Kompetensi di Tahap 4 (skor minimal 70%) untuk membuka daftar lowongan. Portofolio tidak wajib untuk mengakses halaman ini."
+                        actionLabel="Ke Tahap 4: Uji Kompetensi"
                         onAction={() => navigate("/validation-2")}
                     />
                 ) : (

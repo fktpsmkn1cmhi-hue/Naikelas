@@ -165,14 +165,14 @@ export default function NextStepsPage() {
 
     return (
         <div className="space-y-6">
-            <Stepper currentStage={6} unlockedStage={progress.unlockedStage} />
+            <Stepper currentStage={5} unlockedStage={progress.unlockedStage} />
 
             <PixelWindow
                 title="tahap_6_pilih_langkah_berikutnya.app"
                 tone="lavender"
                 icon={<FolderIcon className="w-4 h-4" />}
                 statusLeft="Tiga pilihan fleksibel — bisa diganti kapan saja"
-                statusRight="Tahap 6 / 7"
+                statusRight="Tahap 5 / 6"
             >
                 <div className="mb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                     <div className="space-y-1">
@@ -181,7 +181,7 @@ export default function NextStepsPage() {
                             immediate
                             className="font-pixel text-2xl sm:text-3xl m-0"
                         >
-                            Tahap 6: Pilih Langkah Berikutnya
+                            Tahap 5: Pilih Langkah Berikutnya
                         </SplitHeading>
                         <p className="text-sm m-0" style={{ color: "var(--graphite-secondary)" }}>
                             Kamu sudah lulus Uji Kompetensi. Pilih langkah yang paling cocok untukmu
@@ -198,7 +198,7 @@ export default function NextStepsPage() {
                     <EmptyState
                         title="Halaman Pilih Langkah masih terkunci"
                         description="Selesaikan seluruh 5 level materi dan lulus Uji Kompetensi (skor minimal 70%) untuk membuka pilihan langkah berikutnya."
-                        actionLabel="Ke Tahap 5: Uji Kompetensi"
+                        actionLabel="Ke Tahap 4: Uji Kompetensi"
                         onAction={() => navigate("/validation-2")}
                     />
                 ) : (
@@ -651,7 +651,7 @@ export default function NextStepsPage() {
                                 <Button variant="mint" onClick={() => navigate("/jobs")}>
                                     <span className="inline-flex items-center gap-1.5">
                                         <BriefcaseIcon className="w-4 h-4" />
-                                        <span>Lanjut ke Tahap 7: Lowongan</span>
+                                        <span>Lanjut ke Tahap 6: Lowongan</span>
                                     </span>
                                 </Button>
                             </div>

@@ -11,14 +11,14 @@ export default function MaterialsPage() {
 
     return (
         <div className="space-y-6">
-            <Stepper currentStage={4} unlockedStage={progress.unlockedStage} />
+            <Stepper currentStage={3} unlockedStage={progress.unlockedStage} />
 
             <PixelWindow
                 title="tahap_4_materi_dan_arahan.workspace"
                 tone="blue"
                 icon={<DocumentIcon className="w-4 h-4" />}
                 statusLeft="Selesaikan semua 5 level untuk membuka Uji Kompetensi"
-                statusRight="Tahap 4 / 7"
+                statusRight="Tahap 3 / 6"
             >
                 <div className="mb-5 space-y-1">
                     <SplitHeading as="h1" immediate className="font-pixel text-2xl sm:text-3xl m-0">

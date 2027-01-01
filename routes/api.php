@@ -55,6 +55,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('/roadmaps/{roadmap}/materials', [MaterialController::class, 'index']);
     Route::get('/roadmap-levels/{level}/lesson', [MaterialController::class, 'showLesson']);
     Route::post('/roadmap-levels/{level}/lesson/generate', [MaterialController::class, 'generateLesson']);
+    Route::get('/roadmap-levels/{level}/pdf', [MaterialController::class, 'downloadPdf']);
 
     Route::get('/video-materials', [VideoMaterialController::class, 'index']);
     Route::get('/video-materials/{videoMaterial}', [VideoMaterialController::class, 'show']);

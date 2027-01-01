@@ -17,14 +17,18 @@ class StoreSurveyRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'answers' => ['required', 'array'],
-            'answers.background' => ['required', 'string'],
-            'answers.major' => ['required', 'string'],
-            'answers.interest' => ['required', 'string', 'in:Web & Aplikasi Digital,Administrasi Kantor & Data,Desain Grafis & Konten Sosial Media,Customer Service & Operasional Bisnis'],
-            'answers.skills' => ['required', 'array', 'min:1'],
-            'answers.skills.*' => ['string'],
-            'answers.careerGoal' => ['required', 'string', 'max:255'],
-            'answers.weeklyHours' => ['required', 'string'],
+            'answers' => ['required', 'array', 'min:1'],
+            'answers.*.step' => ['sometimes', 'integer'],
+            'answers.*.question' => ['sometimes', 'string'],
+            'answers.*.answer' => ['sometimes'],
+            'answers.background' => ['sometimes', 'string'],
+            'answers.major' => ['sometimes', 'string'],
+            'answers.interest' => ['sometimes', 'string'],
+            'answers.skills' => ['sometimes', 'array'],
+            'answers.skills.*' => ['sometimes', 'string'],
+            'answers.careerGoal' => ['sometimes', 'string', 'max:255'],
+            'answers.weeklyHours' => ['sometimes', 'string'],
+            'placement' => ['sometimes', 'array'],
         ];
     }
 }

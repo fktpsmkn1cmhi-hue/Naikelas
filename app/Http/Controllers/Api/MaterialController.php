@@ -8,8 +8,10 @@ use App\Models\Roadmap;
 use App\Models\RoadmapLevel;
 use App\Models\RoadmapLevelLesson;
 use App\Services\MaterialGenerator;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class MaterialController extends Controller
 {
@@ -123,6 +125,32 @@ class MaterialController extends Controller
             'message' => 'Sky sedang menyiapkan naskah, ilustrasi, dan suara pembelajaran di antrean.',
             'data' => $this->formatLesson($level, $lesson->fresh('segments')),
         ], 202);
+    }
+
+    public function downloadPdf(Request $request, RoadmapLevel $level, MaterialGenerator $generator): Response
+    {
+        $level->loadMissing('roadmap');
+        if (! $level->roadmap || $level->roadmap->user_id !== $request->user()->id) {
+            abort(403, 'Akses ditolak.');
+        }
+
+        $roadmap = $level->roadmap;
+        $allMaterials = $generator->forRoadmap($roadmap);
+        $levelMaterials = collect($allMaterials)
+            ->where('levelNumber', $level->level)
+            ->flatMap(fn ($group) => $group['items'] ?? [])
+            ->values()
+            ->toArray();
+
+        $pdf = Pdf::loadView('pdf.material', [
+            'level' => $level,
+            'roadmap' => $roadmap,
+            'materials' => $levelMaterials,
+        ]);
+
+        $filename = "materi-level-{$level->level}.pdf";
+
+        return $pdf->download($filename);
     }
 
     /**

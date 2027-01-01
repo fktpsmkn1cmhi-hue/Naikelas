@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useApp } from "../../context/AppContext";
@@ -108,6 +108,7 @@ export default function MaterialsWorkspace() {
     const [artifactNote, setArtifactNote] = useState("");
     const [artifactLink, setArtifactLink] = useState("");
     const [artifactSavedMsg, setArtifactSavedMsg] = useState("");
+    const videoLessonRef = useRef(null);
 
     const loadMaterials = async () => {
         setLoading(true);
@@ -515,17 +516,28 @@ export default function MaterialsWorkspace() {
                     })}
                 </div>
 
-                <Button variant="ghost" size="sm" onClick={handleCompleteLevelQuick}>
-                    Tandai Level {activeGroup.levelNumber} Selesai
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                    <Button variant="ghost" size="sm" onClick={handleCompleteLevelQuick}>
+                        Tandai Level {activeGroup.levelNumber} Selesai
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => materialService.downloadLevelPdf(activeGroup.dbId || activeGroup.levelId)}
+                    >
+                        Unduh PDF Level {activeGroup.levelNumber}
+                    </Button>
+                </div>
             </div>
 
             {/* Video Pembelajaran Sky (Hermes + FLUX + Gemini TTS, otomatis di-cache per level) */}
-            <LevelVideoLessonPanel
-                levelDbId={activeGroup.dbId || activeGroup.levelId}
-                levelNumber={activeGroup.levelNumber}
-                levelTitle={activeGroup.levelTitle}
-            />
+            <div ref={videoLessonRef}>
+                <LevelVideoLessonPanel
+                    levelDbId={activeGroup.dbId || activeGroup.levelId}
+                    levelNumber={activeGroup.levelNumber}
+                    levelTitle={activeGroup.levelTitle}
+                />
+            </div>
 
             {/* Kotak Arahan AI */}
             <div className="y2k-sticky-note p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4">
@@ -614,7 +626,11 @@ export default function MaterialsWorkspace() {
                             )}
 
                             {item.type === "video" && (
-                                <div className="y2k-monitor p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-2">
+                                <button
+                                    type="button"
+                                    className="y2k-monitor p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-2 w-full border-0 cursor-pointer"
+                                    onClick={() => videoLessonRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                                >
                                     <div
                                         className="w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg pl-0.5"
                                         style={{
@@ -634,10 +650,9 @@ export default function MaterialsWorkspace() {
                                         className="text-xs flex items-center gap-1"
                                         style={{ color: "var(--monitor-muted)" }}
                                     >
-                                        <ComputerIcon className="w-3.5 h-3.5" /> Embed Video
-                                        Placeholder
+                                        <ComputerIcon className="w-3.5 h-3.5" /> Klik untuk memutar video
                                     </span>
-                                </div>
+                                </button>
                             )}
 
                             {item.type === "exercise" && item.checklist && (

@@ -130,6 +130,8 @@ export default function SurveyChat() {
 
   const [textInput, setTextInput] = useState('');
   const [multiSelected, setMultiSelected] = useState([]);
+  const [showOtherInput, setShowOtherInput] = useState(false);
+  const [otherText, setOtherText] = useState('');
 
   // Data materi, level, dan tes
   const [fields, setFields] = useState([]);
@@ -169,6 +171,8 @@ export default function SurveyChat() {
     pushMsg('user', displayText);
     setTextInput('');
     setMultiSelected([]);
+    setShowOtherInput(false);
+    setOtherText('');
 
     const nextIdx = surveyIdx + 1;
     if (nextIdx < STATIC_SURVEY_QUESTIONS.length) {
@@ -510,17 +514,48 @@ export default function SurveyChat() {
           </div>
 
           {activeSurveyQ.type === 'single' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {activeSurveyQ.options.map((opt) => (
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {activeSurveyQ.options.map((opt) => (
+                  <Button
+                    key={opt}
+                    variant="ghost"
+                    className="justify-start text-left"
+                    onClick={() => { setShowOtherInput(false); handleSurveyAnswer(opt, opt); }}
+                  >
+                    {opt}
+                  </Button>
+                ))}
                 <Button
-                  key={opt}
-                  variant="ghost"
+                  variant={showOtherInput ? 'primary' : 'ghost'}
                   className="justify-start text-left"
-                  onClick={() => handleSurveyAnswer(opt, opt)}
+                  onClick={() => { setShowOtherInput(true); setOtherText(''); }}
                 >
-                  {opt}
+                  Lainnya...
                 </Button>
-              ))}
+              </div>
+              {showOtherInput && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!otherText.trim()) return;
+                    handleSurveyAnswer(otherText.trim(), otherText.trim());
+                  }}
+                  className="flex flex-col sm:flex-row gap-2.5"
+                >
+                  <input
+                    type="text"
+                    value={otherText}
+                    onChange={(e) => setOtherText(e.target.value)}
+                    placeholder="Ketik jawabanmu sendiri..."
+                    className="y2k-input flex-1"
+                    autoFocus
+                  />
+                  <Button type="submit" variant="primary" disabled={!otherText.trim()}>
+                    Kirim
+                  </Button>
+                </form>
+              )}
             </div>
           )}
 
@@ -564,6 +599,40 @@ export default function SurveyChat() {
                   );
                 })}
               </div>
+              {!showOtherInput ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => { setShowOtherInput(true); setOtherText(''); }}
+                >
+                  + Lainnya...
+                </Button>
+              ) : (
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <input
+                    type="text"
+                    value={otherText}
+                    onChange={(e) => setOtherText(e.target.value)}
+                    placeholder="Ketik keterampilan lain..."
+                    className="y2k-input flex-1"
+                    autoFocus
+                  />
+                  <Button
+                    variant="mint"
+                    size="sm"
+                    disabled={!otherText.trim()}
+                    onClick={() => {
+                      if (otherText.trim()) {
+                        toggleMultiOption(otherText.trim());
+                        setOtherText('');
+                        setShowOtherInput(false);
+                      }
+                    }}
+                  >
+                    Tambah
+                  </Button>
+                </div>
+              )}
               <Button
                 variant="primary"
                 disabled={multiSelected.length === 0}

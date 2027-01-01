@@ -37,7 +37,7 @@ export default function DashboardPage() {
         markIntroSeen("postLogin");
     };
 
-    const currentStage = Math.min(7, Math.max(1, progress.unlockedStage));
+    const currentStage = Math.min(6, Math.max(1, progress.unlockedStage));
     const activeStepInfo = FLOW_STEPS.find((s) => s.id === currentStage) || FLOW_STEPS[0];
 
     const totalMaterials = (progress.roadmap?.levels?.length || 5) * 4;
@@ -67,7 +67,7 @@ export default function DashboardPage() {
                             {`Halo, ${user?.name || "Peserta"}`}
                         </SplitHeading>
                         <Badge tone="blue" className="tabular-nums">
-                            Tahap {currentStage} / 7
+                            Tahap {currentStage} / 6
                         </Badge>
                         <StreakCard variant="pill" />
                     </div>
@@ -121,7 +121,7 @@ export default function DashboardPage() {
             <section className="space-y-2.5 pt-1" aria-labelledby="stepper-heading">
                 <div className="flex items-baseline justify-between flex-wrap gap-2">
                     <h2 id="stepper-heading" className="font-pixel text-xl m-0">
-                        Peta Perjalanan (Tahap 1–7)
+                        Peta Perjalanan (Tahap 1–6)
                     </h2>
                     <span className="text-xs" style={{ color: "var(--pencil-tertiary)" }}>
                         Klik tahap yang sudah terbuka untuk berpindah cepat

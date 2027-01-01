@@ -62,7 +62,7 @@ export default function SurveyPage() {
                     </button>
                 }
                 statusLeft="Survei 6 pertanyaan singkat"
-                statusRight="Tahap 1 / 7"
+                statusRight="Tahap 1 / 6"
             >
                 <div className="mb-5 space-y-1">
                     <SplitHeading as="h1" immediate className="font-pixel text-2xl sm:text-3xl m-0">

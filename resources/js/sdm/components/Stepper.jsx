@@ -2,13 +2,12 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 
 export const FLOW_STEPS = [
-    { id: 1, short: "Survei AI", title: "Survei Karakter AI", path: "/survey" },
-    { id: 2, short: "Roadmap", title: "Peta Belajar 5 Level", path: "/roadmap" },
-    { id: 3, short: "Persetujuan", title: "Diskusi & Persetujuan", path: "/validation-1" },
-    { id: 4, short: "Materi 1–5", title: "Materi Level 1–5", path: "/materials" },
-    { id: 5, short: "Uji", title: "Uji Kompetensi", path: "/validation-2" },
-    { id: 6, short: "Pilih Langkah", title: "Pilih Langkah Berikutnya", path: "/next-steps" },
-    { id: 7, short: "Lowongan", title: "Vendor Lowongan Kerja", path: "/jobs" },
+    { id: 1, short: "Survei & Roadmap", title: "Survei Karakter AI & Roadmap", path: "/survey" },
+    { id: 2, short: "Persetujuan", title: "Diskusi & Persetujuan", path: "/validation-1" },
+    { id: 3, short: "Materi 1–5", title: "Materi Level 1–5", path: "/materials" },
+    { id: 4, short: "Uji", title: "Uji Kompetensi", path: "/validation-2" },
+    { id: 5, short: "Pilih Langkah", title: "Pilih Langkah Berikutnya", path: "/next-steps" },
+    { id: 6, short: "Lowongan", title: "Vendor Lowongan Kerja", path: "/jobs" },
 ];
 
 export default function Stepper({ currentStage = 1, unlockedStage = 1, clickable = true }) {
@@ -16,7 +15,7 @@ export default function Stepper({ currentStage = 1, unlockedStage = 1, clickable
 
     return (
         <nav aria-label="Tahapan Naikelas" className="w-full">
-            <ol className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2 list-none p-0 m-0">
+            <ol className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2 list-none p-0 m-0">
                 {FLOW_STEPS.map((step) => {
                     const isCompleted = step.id < unlockedStage;
                     const isCurrent = step.id === currentStage;

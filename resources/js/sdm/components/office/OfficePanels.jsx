@@ -50,7 +50,7 @@ export function getLevelState(levels, completedIds, unlockedStage, index) {
     if (!level) return "locked";
     const doneInLevel = completedIds.filter((id) => id.startsWith(`${level.id}-`)).length;
     if (doneInLevel >= 4) return "done";
-    if (index === 0) return unlockedStage >= 4 ? "current" : "locked";
+    if (index === 0) return unlockedStage >= 3 ? "current" : "locked";
     const prev = levels[index - 1];
     const prevDone = completedIds.filter((id) => id.startsWith(`${prev.id}-`)).length;
     return prevDone >= 4 ? "current" : "locked";
